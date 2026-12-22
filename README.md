@@ -6,9 +6,9 @@ playing.
 
 ![A lesson, a song, a mix and the stars at the end, from the firmware's own screens](docs/hero.gif)
 
-> **Beta: not yet tested on a real FM-1.** It passes its tests in a simulator and in an FM-1 emulator with both flash
-> chips the FM-1 is sold with. Any firmware install can, in the worst case, leave an FM-1 that doesn't start. Make a
-> full backup first and read [INSTALL.md](INSTALL.md).
+> **Beta.** 0.2.1 runs on a real FM-1, installed over the stock V15 firmware: screen, sound, keys, knobs and saved stars
+> all work. That is one unit so far, and going from HUE-1 to another firmware is not tested yet. Any firmware install
+> can, in the worst case, leave an FM-1 that doesn't start. Make a full backup first and read [INSTALL.md](INSTALL.md).
 
 **[Try it in your browser](https://ghaliela.github.io/hue-1/)**: the full course and this firmware on a drawn FM-1. No FM-1 needed.
 
