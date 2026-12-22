@@ -6,7 +6,7 @@ It replaces the FM-1's own firmware. Your sounds and songs from the original fir
 
 ## Before you start
 
-1. Download `hue1-0.2.0.fwsc` from the [releases](https://github.com/ghaliela/hue-1/releases).
+1. Download `hue1-0.2.1.fwsc` from the [releases](https://github.com/ghaliela/hue-1/releases).
 2. Download M-VAVE's own firmware, so you have the way back ready: <https://www.m-vave.com/download>
 3. Charge the FM-1, or leave it on USB power.
 4. Use a USB **data** cable, plugged straight into the computer, not into a hub.
@@ -21,7 +21,7 @@ M-Flasher is a free app for the Mac. It saves a full backup and checks every wri
    - if m-bootloader is on it, hold **REC** while switching it on;
    - if not, switch it on normally and press **DOWNLOAD MODE** in M-Flasher.
 3. **Back up the whole flash**, then **Save full backup…**. Keep the `.bin` and `.json` files together. This is your way back, factory sounds included.
-4. Choose **Install firmware (.fwsc)** and pick `hue1-0.2.0.fwsc`.
+4. Choose **Install firmware (.fwsc)** and pick `hue1-0.2.1.fwsc`.
 5. Leave the bootloader alone: don't install, replace or put back any bootloader. Read any warning before you accept it. If it says the package is for the wrong model, or wants to write the boot area, stop.
 6. When it has finished checking, unplug the FM-1 and switch it off and on.
 
@@ -34,7 +34,7 @@ Why leave the bootloader alone: FM-1s sold since autumn 2026 have a newer flash 
 1. In this repository, make the installer page and start it:
 
    ```bash
-   (cd fm1-base && .venv/bin/python tools/make_site.py ../hue1 ../hue1/build/hue1-0.2.0.fwsc 0.2.0 ../installer)
+   (cd fm1-base && .venv/bin/python tools/make_site.py ../hue1 ../hue1/build/hue1-0.2.1.fwsc 0.2.1 ../installer)
    ```
 
    ```bash

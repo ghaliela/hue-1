@@ -2,6 +2,11 @@
 
 Each version is a tag and a [release](https://github.com/ghaliela/hue-1/releases) with its own firmware file. Old ones stay available.
 
+## 0.2.1 (2026-12-22)
+
+- New package identity, `FM-1_36`: the old one was inside the range of another firmware on The Firmware Hub.
+- The page is [online](https://ghaliela.github.io/hue-1/).
+
 ## 0.2.0 (2026-12-22)
 
 - Lessons, songs, mixes and sounds are the same as in 0.9 beta; the version number and the build are what changed.

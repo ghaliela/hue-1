@@ -33,7 +33,7 @@ as techno, *Für Elise* as trap, *Mountain King* as drum & bass, and *Night Bus*
 
 ## Install
 
-Download `hue1-0.2.0.fwsc` from the [releases](https://github.com/ghaliela/hue-1/releases) and follow
+Download `hue1-0.2.1.fwsc` from the [releases](https://github.com/ghaliela/hue-1/releases) and follow
 [INSTALL.md](INSTALL.md). What changed in each version is in [CHANGELOG.md](CHANGELOG.md). The guide covers the backup, the install and the way back to the original firmware.
 
 HUE-1 replaces the firmware on the FM-1 and doesn't read other firmwares' projects or sounds.
@@ -58,7 +58,7 @@ The built-in tunes are all in the public domain. For any other song, use a MIDI 
 python3 songs/make.py --add song.mid "Song title" "Who, when"
 ```
 
-Then `./release.sh 0.2.0 --mine` builds `hue1/build/hue1-private.fwsc`, with your song in the list and the same four steps.
+Then `./release.sh 0.2.1 --mine` builds `hue1/build/hue1-private.fwsc`, with your song in the list and the same four steps.
 That file is for your own FM-1: don't share it if a song is under copyright. Your songs stay in `songs/private/`, which
 git ignores, and every other build leaves them out.
 
@@ -83,7 +83,7 @@ Set up [fm1-base](https://github.com/charlesvestal/fm1-base)'s tools as its READ
 | --- | --- |
 | `./test.sh` | builds the simulator and plays every lesson, song and mix through |
 | `./web/build.sh` | the page, in `dist/` (needs Docker, for Emscripten) |
-| `./release.sh 0.2.0` | the firmware, `hue1/build/hue1-0.2.0.fwsc` |
+| `./release.sh 0.2.1` | the firmware, `hue1/build/hue1-0.2.1.fwsc` |
 | `python3 songs/make.py` | `hue1/songs.h` from `songs/songs.txt` |
 
 The lessons are data in [`hue1/course.h`](hue1/course.h), the mixes in [`hue1/mixes.h`](hue1/mixes.h). [DESIGN.md](DESIGN.md) explains the choices.

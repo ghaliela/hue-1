@@ -1,5 +1,5 @@
 name = "HUE1"
-id_prefix = "FM-1_17"
+id_prefix = "FM-1_36"
 usb_manufacturer = "HUE-1"
 usb_product = "HUE-1 FM-1"
 o2 = ["engine.c"]

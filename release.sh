@@ -1,5 +1,5 @@
 #!/bin/sh
-# The firmware file. release.sh 0.2.0: the public one. release.sh 0.2.0 --mine: with your own songs, for your own FM-1 only.
+# The firmware file. release.sh 0.2.1: the public one. release.sh 0.2.1 --mine: with your own songs, for your own FM-1 only.
 set -e
 [ -n "$1" ] || { sed -n 2p "$0"; exit 1; }
 cd "$(dirname "$0")"
