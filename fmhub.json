@@ -6,5 +6,6 @@
   "play": "https://ghaliela.github.io/hue-1/",
   "image": "docs/card.png",
   "color": "#FFE14A",
-  "sounds": "none – all synthesised"
+  "sounds": "none – all synthesised",
+  "verify": "hub-f4e7d4d5"
 }
