@@ -1,0 +1,9 @@
+{
+  "what": "Learn music from zero on the FM-1. 32 short lessons, from what a sound is to a track of your own, then 31 songs to learn and 8 full mixes to build layer by layer. Every note has its own colour. Stars for each lesson, and a wrong note never ends it.",
+  "author": "ghaliela",
+  "kinds": ["other"],
+  "devices": ["m-vave-fm-1"],
+  "image": "docs/card.png",
+  "color": "#FFE14A",
+  "sounds": "none – all synthesised"
+}

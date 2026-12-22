@@ -1,0 +1,45 @@
+# Every song and every mix, played through by the bot (part 3 of 4).
+wait 1500
+expect textfit <4
+finish 34
+expect screen 2
+expect stars34 3
+finish 38
+expect screen 2
+expect stars38 3
+finish 42
+expect screen 2
+expect stars42 3
+finish 46
+expect screen 2
+expect stars46 3
+finish 50
+expect screen 2
+expect stars50 3
+finish 54
+expect screen 2
+expect stars54 3
+finish 58
+expect screen 2
+expect stars58 3
+finish 62
+expect screen 2
+expect stars62 3
+finish 99
+expect screen 2
+expect stars99 3
+finish 103
+expect screen 2
+expect stars103 3
+reboot
+wait 1500
+expect stars34 3
+expect stars38 3
+expect stars42 3
+expect stars46 3
+expect stars50 3
+expect stars54 3
+expect stars58 3
+expect stars62 3
+expect stars99 3
+expect stars103 3

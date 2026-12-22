@@ -1,0 +1,91 @@
+# HUE-1: learn music from zero on the FM-1
+
+A firmware for the M-VAVE FM-1 that teaches music to someone who has never played, knows no theory and doesn't know
+what a synth is. **Every note has its own colour**, on the screen and in every lesson. Follow the colours and you are
+playing.
+
+![A lesson, a song, a mix and the stars at the end, from the firmware's own screens](docs/hero.gif)
+
+> **Beta: not yet tested on a real FM-1.** It passes its tests in a simulator and in an FM-1 emulator with both flash
+> chips the FM-1 is sold with. Any firmware install can, in the worst case, leave an FM-1 that doesn't start. Make a
+> full backup first and read [INSTALL.md](INSTALL.md).
+
+## What's in it
+
+**32 lessons in 8 worlds.** Sound, Beat, Notes, Songs, Chords, Jam, Synth, Track. The last one ends with a loop of your
+own. Each takes a minute or two and gives up to three stars. Nothing is locked, and a wrong note never ends a lesson.
+
+**31 songs to learn** (press SEQ). Listen, play it with the tune waiting for you, then slowly in time, then at full speed.
+
+| Level | Songs |
+| --- | --- |
+| Easy | Mary's Lamb, Frère Jacques, Au clair de la lune, Twinkle, Ode to Joy, Jingle Bells, Happy Birthday, When the Saints, Amazing Grace, Silent Night, Auld Lang Syne, Aura Lee, Brahms' Lullaby, Canon, Largo, Morning Mood, Spring, William Tell, Swan Lake, Scarborough Fair, Sakura, Carol of the Bells |
+| Medium | Minuet in G, Night Music, Can-Can, Greensleeves, Korobeiniki, Bella ciao |
+| Hard | Mountain King, The Entertainer, Für Elise |
+
+**8 full mixes to build** (press ARP). Copy the drums, copy the bass, play the chords, play the tune, then balance the
+four with the knobs: *Ode to Joy* as house, *Largo* as lo-fi, *Sakura* as chill, *Swan Lake* as boom bap, *Korobeiniki*
+as techno, *Für Elise* as trap, *Mountain King* as drum & bass, and *Night Bus*, an original eurodance tune.
+
+![42 screens of the firmware](docs/screens.png)
+
+## Install
+
+Download `hue1-0.9.fwsc` from the [releases](https://github.com/ghaliela/hue-1/releases) and follow
+[INSTALL.md](INSTALL.md). It covers the backup, the install and the way back to the original firmware.
+
+HUE-1 replaces the firmware on the FM-1 and doesn't read other firmwares' projects or sounds.
+
+## Controls
+
+| Control | What it does |
+| --- | --- |
+| PLAY | go, next, again |
+| HOME | back |
+| REC | hear it again; in the lists, hear a song or mix before you pick it |
+| SELECT | move through the map or a list |
+| OCT− / OCT+ | a world, or five songs, at a time |
+| SEQ / ARP | the songs / the mixes |
+| KNOB1 to KNOB4 | whatever the screen labels them |
+
+## Add your own songs
+
+The built-in tunes are all in the public domain. For any other song, use a MIDI file you have:
+
+```bash
+python3 songs/make.py --add song.mid "Song title" "Who, when"
+```
+
+Then rebuild. The song appears in the list with the same four steps. Your songs stay in `songs/private/`, which git
+ignores. If the song is under copyright, keep the firmware you build with it to yourself.
+
+## The page
+
+The same course runs in a browser: a Learn tab with one big picture for each world, and an FM-1 tab with this firmware,
+compiled to WebAssembly, on a drawn FM-1.
+
+| Learn | FM-1 |
+| --- | --- |
+| ![The Songs world: coloured notes fall onto a keyboard](docs/learn.jpg) | ![A mix on the drawn FM-1](docs/fm1-tab.jpg) |
+
+## Build it
+
+```bash
+git clone --recursive https://github.com/ghaliela/hue-1
+```
+
+Set up [fm1-base](https://github.com/charlesvestal/fm1-base)'s tools as its README says (inside `fm1-base/`), then:
+
+| Command | Result |
+| --- | --- |
+| `./test.sh` | builds the simulator and plays every lesson, song and mix through |
+| `./web/build.sh` | the page, in `dist/` (needs Docker, for Emscripten) |
+| `cd fm1-base && .venv/bin/python tools/build.py ../hue1 --release 0.9` | the firmware, `hue1/build/hue1-0.9.fwsc` |
+| `python3 songs/make.py` | `hue1/songs.h` from `songs/songs.txt` |
+
+The lessons are data in [`hue1/course.h`](hue1/course.h), the mixes in [`hue1/mixes.h`](hue1/mixes.h). [DESIGN.md](DESIGN.md) explains the choices.
+
+## Thanks
+
+HUE-1 stands on [fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal and its contributors. Parts and
+licences are in [NOTICE.md](NOTICE.md). HUE-1 is MPL-2.0, and is not made or approved by M-VAVE.

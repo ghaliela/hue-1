@@ -1,0 +1,16 @@
+name = "HUE1"
+id_prefix = "FM-1_17"
+usb_manufacturer = "HUE-1"
+usb_product = "HUE-1 FM-1"
+o2 = ["engine.c"]
+font_full = ["M"]
+words = "words.tsv"
+tagline = "learn music by colour"
+licence = "MPL-2.0"
+author = "ghaliela"
+description = "Learn music from zero on the FM-1: 32 short lessons in 8 worlds, from what sound is to a track of your own, then 31 songs and 8 full mixes. Every note has its colour."
+tags = ["synth", "utility"]
+lcd_slow_newer = true          # the newer FM-1s (UC25HQ80 flash): 12 MHz, for panels that show noise at the fast clock; show() sends only what changed, so it is cheap
+repo = "https://github.com/ghaliela/hue-1"
+install = "https://github.com/ghaliela/hue-1/releases"
+screenshot = "docs/screen.png"

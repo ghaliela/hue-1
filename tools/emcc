@@ -1,0 +1,4 @@
+#!/bin/sh
+# emcc from the pinned Emscripten container, on this project only, with no network.
+P=$(cd "$(dirname "$0")/.." && pwd)
+exec docker run --rm --network none -u "$(id -u):$(id -g)" -e EM_CACHE=/tmp/emcache -v "$P:$P" -w "$PWD" emscripten/emsdk:6.0.10 emcc "$@"

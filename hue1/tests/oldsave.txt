@@ -1,0 +1,16 @@
+# A save from before the songs still opens: the lessons' stars stay, the songs start at none.
+wait 1500
+finish 2
+finish 32
+expect stars2 3
+expect stars32 3
+oldsave
+reboot
+wait 1500
+expect stars2 3
+expect stars32 0
+finish 33
+reboot
+wait 1500
+expect stars2 3
+expect stars33 3

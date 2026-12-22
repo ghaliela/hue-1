@@ -1,0 +1,52 @@
+# The rules a beginner would trip on.
+wait 1500
+# a chord counts in any octave: C E G an octave up
+goto 16
+wait 100
+tap PLAY
+wait 100
+expect step 1
+key 19 down
+key 23 down
+key 26 down
+wait 60
+expect done 1
+expect miss 0
+key 19 up
+key 23 up
+key 26 up
+# the track is saved by itself, 2 s after the last change
+goto 28
+wait 100
+tap PLAY
+wait 100
+tapkey w0
+tapkey w8
+wait 2600
+reboot
+wait 1500
+expect kick 257
+# REC wipes the melody only when pressed twice
+goto 31
+wait 100
+tap PLAY
+wait 200
+tapkey w4
+wait 400
+tapkey w6
+wait 400
+expect mel 2
+tap REC
+wait 200
+expect mel 2
+tap REC
+wait 200
+expect mel 0
+# one press, then a long pause, is not a second press
+tapkey w4
+wait 400
+tap REC
+wait 2500
+tap REC
+wait 100
+expect mel 1

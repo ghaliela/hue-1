@@ -1,0 +1,13 @@
+.DS_Store
+.claude/
+core
+__pycache__/
+*.fwsc
+/dist/
+/installer/
+/hue1/build/
+# your own songs stay on your computer
+/songs/private/
+/hue1/my_songs.h
+*.mid
+*.midi

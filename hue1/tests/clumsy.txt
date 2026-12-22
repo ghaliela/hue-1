@@ -1,0 +1,112 @@
+# A learner who gets every other thing wrong still finishes, with fewer stars, and never gets stuck.
+bot 2
+wait 1500
+finish 0
+expect screen 2
+expect stars0 >0
+finish 1
+expect screen 2
+expect stars1 >0
+finish 2
+expect screen 2
+expect stars2 >0
+finish 3
+expect screen 2
+expect stars3 >0
+finish 4
+expect screen 2
+expect stars4 >0
+finish 5
+expect screen 2
+expect stars5 >0
+finish 6
+expect screen 2
+expect stars6 >0
+finish 7
+expect screen 2
+expect stars7 >0
+finish 8
+expect screen 2
+expect stars8 >0
+finish 9
+expect screen 2
+expect stars9 >0
+finish 10
+expect screen 2
+expect stars10 >0
+finish 11
+expect screen 2
+expect stars11 >0
+finish 12
+expect screen 2
+expect stars12 >0
+finish 13
+expect screen 2
+expect stars13 >0
+finish 14
+expect screen 2
+expect stars14 >0
+finish 15
+expect screen 2
+expect stars15 >0
+finish 16
+expect screen 2
+expect stars16 >0
+finish 17
+expect screen 2
+expect stars17 >0
+finish 18
+expect screen 2
+expect stars18 >0
+finish 19
+expect screen 2
+expect stars19 >0
+finish 20
+expect screen 2
+expect stars20 >0
+finish 21
+expect screen 2
+expect stars21 >0
+finish 22
+expect screen 2
+expect stars22 >0
+finish 23
+expect screen 2
+expect stars23 >0
+finish 24
+expect screen 2
+expect stars24 >0
+finish 25
+expect screen 2
+expect stars25 >0
+finish 26
+expect screen 2
+expect stars26 >0
+finish 27
+expect screen 2
+expect stars27 >0
+finish 28
+expect screen 2
+expect stars28 >0
+finish 29
+expect screen 2
+expect stars29 >0
+finish 30
+expect screen 2
+expect stars30 >0
+finish 31
+expect screen 2
+expect stars31 >0
+# HOME leaves a lesson from anywhere; the map stays usable
+bot 0
+goto 14
+wait 100
+tap HOME
+wait 100
+expect screen 0
+tap OCT+
+wait 50
+expect lesson 16
+turn SELECT 1
+wait 50
+expect lesson 17

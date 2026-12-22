@@ -1,0 +1,139 @@
+# Every lesson, played through by the bot as a learner would, then the saves.
+#   cd fm1-base && .venv/bin/python tools/build.py ../hue1 --host
+#   ../hue1/build/host/hue1_host ../hue1/tests/lessons.txt ../hue1/build/host
+wait 1500
+expect screen 0
+expect textfit <4
+finish 0
+expect screen 2
+expect stars0 3
+finish 1
+expect screen 2
+expect stars1 3
+finish 2
+expect screen 2
+expect stars2 3
+finish 3
+expect screen 2
+expect stars3 3
+finish 4
+expect screen 2
+expect stars4 3
+finish 5
+expect screen 2
+expect stars5 3
+finish 6
+expect screen 2
+expect stars6 3
+finish 7
+expect screen 2
+expect stars7 3
+finish 8
+expect screen 2
+expect stars8 3
+finish 9
+expect screen 2
+expect stars9 3
+finish 10
+expect screen 2
+expect stars10 3
+finish 11
+expect screen 2
+expect stars11 3
+finish 12
+expect screen 2
+expect stars12 3
+finish 13
+expect screen 2
+expect stars13 3
+finish 14
+expect screen 2
+expect stars14 3
+finish 15
+expect screen 2
+expect stars15 3
+finish 16
+expect screen 2
+expect stars16 3
+finish 17
+expect screen 2
+expect stars17 3
+finish 18
+expect screen 2
+expect stars18 3
+finish 19
+expect screen 2
+expect stars19 3
+finish 20
+expect screen 2
+expect stars20 3
+finish 21
+expect screen 2
+expect stars21 3
+finish 22
+expect screen 2
+expect stars22 3
+finish 23
+expect screen 2
+expect stars23 3
+finish 24
+expect screen 2
+expect stars24 3
+finish 25
+expect screen 2
+expect stars25 3
+finish 26
+expect screen 2
+expect stars26 3
+finish 27
+expect screen 2
+expect stars27 3
+finish 28
+expect screen 2
+expect stars28 3
+finish 29
+expect screen 2
+expect stars29 3
+finish 30
+expect screen 2
+expect stars30 3
+finish 31
+expect screen 2
+expect stars31 3
+# all of it kept across a power cycle
+reboot
+wait 1500
+expect stars0 3
+expect stars1 3
+expect stars2 3
+expect stars3 3
+expect stars4 3
+expect stars5 3
+expect stars6 3
+expect stars7 3
+expect stars8 3
+expect stars9 3
+expect stars10 3
+expect stars11 3
+expect stars12 3
+expect stars13 3
+expect stars14 3
+expect stars15 3
+expect stars16 3
+expect stars17 3
+expect stars18 3
+expect stars19 3
+expect stars20 3
+expect stars21 3
+expect stars22 3
+expect stars23 3
+expect stars24 3
+expect stars25 3
+expect stars26 3
+expect stars27 3
+expect stars28 3
+expect stars29 3
+expect stars30 3
+expect stars31 3
+expect kick 257
+expect mel >2
