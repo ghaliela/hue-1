@@ -215,6 +215,8 @@ input[type="range"] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 #songs { display: block; }
 #songs section { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 22px; margin-bottom: 26px; }
 #songs h3 { grid-column: 1 / -1; }
+.source { margin: 30px 0 30px 12px; }
+.source a { color: var(--text); }
 .course h3 { font-size: 19px; margin: 0 0 4px 12px; }
 .lesson { width: 100%; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 14px; background: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; line-height: 1.25; }
 .lesson:hover { background: var(--raised); }
@@ -344,6 +346,7 @@ input[type="range"] { width: 100%; height: 44px; margin: 0; accent-color: var(--
   <h2 class="part">Songs and mixes</h2>
   <p class="partnote">Listen, learn it slowly, then at full speed. A mix builds the drums, bass, chords and tune, then you balance them. On the FM-1, press SEQ for songs and ARP for mixes.</p>
   <div class="course" id="songs"></div>
+  <p class="partnote source">Free and open source (MPL-2.0): <a href="https://github.com/ghaliela/hue-1">code, firmware file and install guide</a>.</p>
 </main>
 <svg id="bigstar" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.300l-5.900 3.200 1.200-6.600L2.500 9.300l6.600-.900z"/></svg>
 <script src="./learn.js" defer></script>

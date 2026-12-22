@@ -10,6 +10,8 @@ playing.
 > chips the FM-1 is sold with. Any firmware install can, in the worst case, leave an FM-1 that doesn't start. Make a
 > full backup first and read [INSTALL.md](INSTALL.md).
 
+**[Try it in your browser](https://ghaliela.github.io/hue-1/)**: the full course and this firmware on a drawn FM-1. No FM-1 needed.
+
 ## What's in it
 
 **32 lessons in 8 worlds.** Sound, Beat, Notes, Songs, Chords, Jam, Synth, Track. The last one ends with a loop of your

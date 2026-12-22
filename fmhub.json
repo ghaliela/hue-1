@@ -3,6 +3,7 @@
   "author": "ghaliela",
   "kinds": ["other"],
   "devices": ["m-vave-fm-1"],
+  "play": "https://ghaliela.github.io/hue-1/",
   "image": "docs/card.png",
   "color": "#FFE14A",
   "sounds": "none – all synthesised"
