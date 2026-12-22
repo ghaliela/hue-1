@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>HUE-1</title>
+<meta name="claude:search" content="HUE-1 teaches music from zero to someone who has never played and does not know what a synth is. The Learn tab has eight interactive pictures: sound, beat, notes, songs, chords, jamming, synth and building a track, each with a small challenge. The FM-1 tab runs the same course as real firmware on a drawn M-VAVE FM-1 synth. Every note has its own colour in both.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Mochiy+Pop+One&family=Barlow+Semi+Condensed:wght@600&display=swap">
+<style>
+/* Colour means which note, so nothing else is coloured: controls, stars and drums are moonlight on ink. */
+:root {
+  --ground: #0B0D1A; --raised: #171A2E; --line: #2B3052; --text: #F4F2FF; --muted: #9AA0C6;
+  --display: "Mochiy Pop One", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --body: "M PLUS Rounded 1c", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--ground); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ground); color: var(--text); font: 500 16px/1.5 var(--body); overflow-x: clip; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; }
+main { overflow-x: clip; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- top: name, map, tabs */
+.top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 24px; padding: 10px 24px; max-width: 1400px; margin: 0 auto; }
+.brand { font: 400 22px/1 var(--display); display: flex; align-items: center; gap: 10px; }
+.brand svg { width: 34px; height: 34px; }
+.tabs { display: flex; background: var(--raised); border-radius: 99px; padding: 4px; }
+.tabs a { min-height: 44px; min-width: 76px; padding: 0 18px; display: grid; place-items: center; border-radius: 99px; color: var(--muted); text-decoration: none; font-weight: 800; }
+.tabs a:hover { color: var(--text); }
+.tabs a[aria-current] { background: var(--text); color: var(--ground); }
+.map { isolation: isolate; list-style: none; display: grid; grid-template-columns: repeat(8, minmax(44px, 78px)); justify-content: center; margin: 0; padding: 0; }
+.map li { position: relative; }
+.map li + li::before { content: ""; position: absolute; top: 25px; right: 50%; width: 100%; height: 3px; background: var(--line); z-index: -1; }
+.map button { position: relative; width: 100%; min-height: 72px; padding: 5px 0 0; border: 0; background: none; color: var(--muted); font-size: 13px; line-height: 1.2; display: grid; justify-items: center; align-content: start; gap: 5px; border-radius: 16px; }
+.map .dot { width: 42px; height: 42px; border-radius: 50%; background: var(--raised); display: grid; place-items: center; box-shadow: 0 0 0 4px var(--ground); transition: background .2s, transform .2s; }
+.map .dot svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.map button:hover { color: var(--text); }
+.map [aria-current] { color: var(--text); }
+.map [aria-current] .dot { background: var(--text); color: var(--ground); transform: scale(1.08); }
+.map .got { position: absolute; top: 0; left: calc(50% + 10px); width: 20px; height: 20px; fill: var(--text); stroke: var(--ground); stroke-width: 3; paint-order: stroke; opacity: 0; }
+.map .won .got { opacity: 1; }
+body[data-tab="fm-1"] .map { visibility: hidden; }
+
+/* ---- a scene */
+.scene { position: relative; }
+.head { max-width: 1160px; margin: 0 auto; padding: 2px 24px 6px; display: grid; grid-template-columns: auto minmax(0, 52ch); justify-content: start; align-items: center; gap: 4px 28px; }
+.head h1 { font-size: clamp(38px, 5.4vw, 60px); line-height: 1.25; }
+.head p { font-size: 17px; line-height: 1.45; }
+.stage { position: relative; }
+.picture { position: relative; height: clamp(300px, 47vh, 460px); }
+.picture canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.layer { position: absolute; inset: 0; pointer-events: none; }
+.layer > * { pointer-events: auto; }
+.tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; padding: 12px 16px; max-width: 1160px; margin: 0 auto; position: relative; }
+.keys { max-width: 1160px; margin: 0 auto; padding: 0 24px; position: relative; }
+.keys:empty, .tools:empty { display: none; }
+.s0 .picture { height: clamp(310px, 46vh, 500px); touch-action: none; cursor: grab; }
+.s0 .picture:active { cursor: grabbing; }
+.s1 .picture, .s4 .picture { height: clamp(370px, 60vh, 520px); }
+.s2 .picture { height: clamp(300px, 46vh, 400px); }
+.s4 .picture { height: clamp(330px, 48vh, 420px); }
+.s3 .picture, .s5 .picture, .s6 .picture { height: clamp(260px, 33vh, 420px); }
+.s3 .stage { display: flex; flex-direction: column; }
+.s3 .keys { width: 100%; }
+.s3 .tools { order: -1; width: 100%; padding-top: 4px; }
+.s5 .picture { margin-bottom: 14px; }
+.s7 .picture { height: auto; }
+@media (min-width: 900px) {
+  /* round pictures sit in the middle, words to their left, controls to their right */
+  .s1 .head, .s2 .head, .s4 .head { position: absolute; z-index: 1; left: max(24px, calc(50% - 556px)); top: 30px; width: min(27vw, 300px); display: block; padding: 0; pointer-events: none; }
+  .s1 .head p, .s2 .head p, .s4 .head p { margin-top: 14px; }
+  .s5 .tools { position: absolute; right: max(24px, calc(50% - 556px)); top: -72px; padding: 0; }
+  .s6 .tools { padding: 6px 16px 8px; }
+  .s6 .knob { width: 146px; grid-template-columns: 64px 1fr; justify-items: start; align-items: center; column-gap: 10px; }
+  .s6 .knob svg { width: 64px; height: 64px; grid-row: span 2; }
+  .s6 .knob span { align-self: end; } .s6 .knob .val { align-self: start; }
+  .s6 .presets { position: absolute; left: max(20px, calc(50% - 530px)); bottom: 4px; }
+  .s1 .tools, .s4 .tools { position: absolute; right: max(24px, calc(50% - 556px)); top: 40px; width: 230px; display: grid; padding: 0; margin: 0; }
+}
+
+/* ---- controls */
+.btn { min-height: 46px; padding: 8px 20px; border: 0; border-radius: 99px; background: var(--raised); color: var(--text); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 10px; box-shadow: inset 0 0 0 2px var(--line); transition: transform .1s; }
+.btn:hover { box-shadow: inset 0 0 0 2px var(--muted); }
+.btn:active { transform: scale(.96); }
+.btn[aria-pressed="true"], .btn.main { background: var(--text); color: var(--ground); box-shadow: none; }
+.btn svg { width: 46px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
+.btn svg.glyph { width: 20px; height: 20px; fill: currentColor; stroke: none; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.slide { display: grid; gap: 2px; font-weight: 800; color: var(--muted); padding: 4px 6px; min-width: 200px; }
+.slide output { color: var(--text); }
+input[type="range"] { width: 100%; height: 44px; margin: 0; accent-color: var(--text); cursor: pointer; }
+.chordname { font: 400 40px/1.1 var(--display); min-height: 48px; }
+.chordname small { font: 800 18px var(--body); color: var(--muted); }
+
+/* ---- the keys: two rows of pills, as on the FM-1 */
+.piano { position: relative; height: 150px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.piano.two { height: 306px; }
+.k { position: absolute; padding: 0; border: 0; border-radius: 26px; display: grid; place-items: end center; font-weight: 800; transition: transform .07s; touch-action: none; }
+.k.w { background: linear-gradient(#fff, #cfd1e6); box-shadow: 0 5px 0 #8d92b5; color: var(--ground); padding-bottom: 9px; }
+.k.b { background: linear-gradient(#343a63, #23284a); box-shadow: 0 4px 0 #0f1226, inset 0 0 0 2px #434a79; color: var(--ground); padding-bottom: 6px; }
+/* the gaps between keys and squares belong to their neighbours, so a finger never falls between two */
+.k::after, .cell::after { content: ""; position: absolute; inset: -4px -5.6%; }
+.k.b::after { inset: -4px -12.5%; }
+.cell::after { inset: -2.5px; }
+.presets { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.k i { font-style: normal; pointer-events: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--c); font-size: 16px; line-height: 1; }
+.k.b i { width: 30px; height: 30px; font-size: 14px; }
+.k.on { background: var(--c); box-shadow: 0 0 34px var(--c); transform: translateY(4px); }
+.k.next { box-shadow: 0 5px 0 #8d92b5, 0 0 0 4px var(--ground), 0 0 0 8px var(--c); }
+.k.next.on { box-shadow: 0 0 34px var(--c), 0 0 0 4px var(--ground), 0 0 0 8px var(--c); }
+.k:focus-visible { outline-offset: 5px; z-index: 2; }
+.piano.blind .k:not(.told) i { visibility: hidden; }
+.k.off { opacity: .28; }
+.k.safe { box-shadow: 0 5px 0 #8d92b5, 0 0 26px -4px var(--c); }
+.k.safe.on { box-shadow: 0 0 40px var(--c); }
+.shape { position: absolute; border-radius: 30px; box-shadow: 0 0 0 3px var(--text); pointer-events: none; transition: left .3s, width .3s; }
+.grp { position: absolute; border-radius: 30px; background: rgba(154, 160, 198, .13); pointer-events: none; }
+.grp.duo { background: none; box-shadow: 0 0 0 3px var(--text); }
+
+/* ---- beat clock */
+.step { position: absolute; padding: 0; border: 0; background: none; display: grid; place-items: center; transform: translate(-50%, -50%); border-radius: 12px; }
+.step svg { width: 78%; height: 78%; fill: var(--line); stroke: none; transition: transform .12s; pointer-events: none; overflow: visible; }
+.step:hover svg { fill: #4a5188; }
+.step.want svg { fill: var(--ground); stroke: var(--muted); stroke-width: 2.4; stroke-dasharray: 3 3; }
+.step[aria-pressed="true"] svg { fill: var(--text); stroke: none; }
+.step.now svg { transform: scale(1.18); }
+.step.now[aria-pressed="true"] svg { transform: scale(1.45); }
+.round { position: absolute; transform: translate(-50%, -50%); width: 76px; height: 76px; border-radius: 50%; border: 0; background: var(--text); color: var(--ground); display: grid; place-items: center; }
+.round svg { width: 30px; height: 30px; fill: currentColor; }
+.spoke { position: absolute; transform: translate(-50%, -50%); width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--c); color: var(--ground); font-weight: 800; font-size: 17px; opacity: .62; transition: opacity .15s, width .15s, height .15s; touch-action: none; }
+.spoke:hover { opacity: .85; }
+.spoke.in { opacity: 1; width: 60px; height: 60px; box-shadow: 0 0 30px var(--c); }
+
+/* ---- synth knobs */
+.knobs { display: flex; gap: 8px 22px; justify-content: center; flex-wrap: wrap; }
+.knob { width: 76px; display: grid; justify-items: center; font-size: 14px; font-weight: 800; line-height: 1.25; touch-action: none; cursor: ns-resize; border-radius: 18px; user-select: none; -webkit-user-select: none; }
+.knob svg { width: 68px; height: 68px; }
+.knob .val { color: var(--muted); }
+.knob.ok .val { color: var(--text); }
+
+/* ---- track */
+.track { position: relative; max-width: 1000px; margin: 0 auto; padding: 8px 20px; display: grid; gap: 10px; }
+.lane { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center; }
+.lane .btn { width: 100%; justify-content: flex-start; padding: 8px 16px; }
+.cells { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; transition: opacity .25s; }
+.lane.quiet .cells { opacity: .34; }
+.cells.four { grid-template-columns: repeat(4, 1fr); }
+.cell { position: relative; min-height: 46px; padding: 0; border: 0; border-radius: 14px; background: rgba(43, 48, 82, .55); color: var(--ground); font-weight: 800; display: grid; place-items: center; }
+.mel .cell { min-height: 44px; }
+.mel .cells { gap: 3px 5px; }
+.cell:hover { background: var(--line); }
+.cell svg { width: 26px; height: 26px; fill: var(--text); pointer-events: none; }
+.cell.set { background: var(--c); }
+.cell.now { box-shadow: 0 0 0 3px rgba(244, 242, 255, .5); }
+.cell.set.now { box-shadow: 0 0 26px var(--c), 0 0 0 3px var(--text); }
+
+/* ---- the hill Hum stands on */
+.hill { position: relative; margin-top: 74px; background: var(--raised); padding: 14px 24px 34px; }
+.hill::before { content: ""; position: absolute; inset: -46px 0 auto; height: 47px; background: var(--raised); border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+.hill > * { position: relative; }
+.ask { max-width: 1040px; margin: -78px auto 0; display: grid; grid-template-columns: 132px minmax(0, 1fr) minmax(0, 1.1fr); gap: 8px 22px; align-items: end; }
+.hum { width: 132px; height: 132px; padding: 0; border: 0; background: none; border-radius: 40px; }
+.hum svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.bubble { position: relative; background: var(--text); color: var(--ground); border-radius: 22px 22px 22px 5px; padding: 12px 18px; font-weight: 800; line-height: 1.35; margin-bottom: 26px; justify-self: start; }
+.goal { display: grid; grid-template-columns: 54px 1fr auto; gap: 4px 14px; align-items: center; margin-bottom: 16px; }
+.goal > svg { width: 54px; height: 54px; grid-row: span 2; fill: var(--ground); stroke: var(--muted); stroke-width: 1.6; stroke-linejoin: round; }
+.goal.won > svg { fill: var(--text); stroke: var(--text); filter: drop-shadow(0 0 12px rgba(244, 242, 255, .6)); }
+.goal p { font-weight: 800; line-height: 1.35; }
+.pips { grid-column: 2 / -1; display: flex; gap: 5px; height: 9px; }
+.pips i { flex: 1; border-radius: 9px; background: var(--line); overflow: hidden; }
+.pips i::after { content: ""; display: block; height: 100%; width: var(--fill, 0%); background: var(--text); border-radius: 9px; transition: width .2s; }
+.lessons { max-width: 1040px; margin: 18px auto 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lessons h2 { font-size: 17px; margin-right: 8px; }
+.lessons .btn { background: var(--ground); }
+.turns { max-width: 1040px; margin: 26px auto 0; display: flex; justify-content: space-between; gap: 10px; }
+#bigstar { position: fixed; z-index: 9; width: 150px; height: 150px; left: 0; top: 0; pointer-events: none; fill: var(--text); filter: drop-shadow(0 0 40px rgba(244, 242, 255, .7)); }
+
+/* ---- the FM-1 tab */
+#tab-fm1 { padding: 6px 24px 48px; max-width: 1148px; margin: 0 auto; }
+.devicebox { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 24px; }
+.device { position: relative; width: 100%; min-width: 680px; aspect-ratio: 1000 / 640; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.device svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.device canvas { position: absolute; left: 31.8%; top: 9.6875%; width: 20%; height: 31.25%; background: #000; border-radius: 2px; }
+.device svg:empty ~ canvas { display: none; }
+.hit { position: absolute; touch-action: none; cursor: pointer; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
+.hit.turnable { cursor: ns-resize; border-radius: 50%; }
+.held .btnface, .held .keyface { stroke: var(--text); stroke-width: 4; }
+.dim .btnface, .dim .keyface { opacity: var(--dimop, 1); }
+.start { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(11, 13, 26, .62); border-radius: 4.4% / 6.9%; }
+.start .btn { font: 400 24px var(--display); padding: 16px 36px; }
+.start .btn:disabled { cursor: progress; opacity: .75; }
+.letter { position: absolute; left: 0; right: 0; bottom: 9%; text-align: center; font: 800 17px/1 var(--body); color: #3a3d42; pointer-events: none; }
+.noletters .letter, .noletters .shortcut { display: none; }
+@media not all and (any-pointer: fine) { .letter, .bar .keyboard { display: none; } }
+.narrow { display: none; color: var(--muted); margin-top: 8px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 12px 0 0; color: var(--muted); }
+.bar label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.bar input { width: 22px; height: 22px; accent-color: var(--text); }
+#emu-alert { font-weight: 800; background: var(--raised); border-radius: 18px; padding: 14px 20px; margin: 0 0 14px; }
+#emu-alert:empty { display: none; }
+.controls3 { display: flex; flex-wrap: wrap; gap: 10px 34px; margin: 20px 0 30px; padding: 0; }
+.controls3 div { display: flex; align-items: center; gap: 12px; }
+.controls3 dt { font: 600 16px "Barlow Semi Condensed", sans-serif; background: #2e3135; border-radius: 8px; min-width: 58px; padding: 9px 10px; text-align: center; }
+.controls3 dd { margin: 0; }
+.course { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px 22px; }
+.part { font-size: 26px; margin: 34px 0 14px 12px; }
+.partnote { margin: -6px 0 18px 12px; max-width: 64ch; }
+#songs { display: block; }
+#songs section { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 22px; margin-bottom: 26px; }
+#songs h3 { grid-column: 1 / -1; }
+.source { margin: 30px 0 30px 12px; }
+.source a { color: var(--text); }
+.course h3 { font-size: 19px; margin: 0 0 4px 12px; }
+.lesson { width: 100%; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 14px; background: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; line-height: 1.25; }
+.lesson:hover { background: var(--raised); }
+.lesson[aria-current] { background: var(--text); color: var(--ground); font-weight: 800; }
+.lesson svg { flex: none; width: 48px; height: 16px; fill: var(--line); }
+.lesson[aria-current] svg { fill: #b9bcd6; }
+.lesson svg .lit { fill: var(--text); }
+.lesson[aria-current] svg .lit { fill: var(--ground); }
+
+@media (max-width: 899px) {
+  .top { grid-template-columns: 1fr auto; padding: 10px 16px; gap: 8px; }
+  .mapnav { grid-row: 2; grid-column: 1 / -1; margin: 0 -16px; }
+  .map { grid-template-columns: repeat(8, minmax(0, 78px)); }
+  body[data-tab="fm-1"] .mapnav { display: none; }
+  .head { grid-template-columns: 1fr; padding: 4px 16px 10px; }
+  .course, #songs section { grid-template-columns: repeat(2, 1fr); }
+  /* the challenge comes first: learn.js moves .ask up here. Room for two lines, so the picture never jumps */
+  .head h1 { font-size: 34px; line-height: 1.2; }
+  .head p { font-size: 16px; line-height: 1.35; }
+  .ask { margin: 0; padding: 0 16px 10px; grid-template-columns: 62px minmax(0, 1fr); gap: 6px 10px; align-items: center; }
+  .hum { width: 62px; height: 62px; }
+  .bubble { margin: 0; padding: 7px 14px; min-height: 54px; display: flex; align-items: center; font-size: 15px; border-radius: 16px 16px 16px 5px; }
+  .goal { grid-column: 1 / -1; margin: 0; grid-template-columns: 34px 1fr auto; gap: 4px 10px; }
+  .goal > svg { width: 34px; height: 34px; }
+  .goal p { font-size: 15px; min-height: 41px; display: flex; align-items: center; }
+  .hill { margin-top: 62px; padding-top: 0; }
+}
+@media (max-width: 560px) {
+  .map button { min-height: 50px; font-size: 0; }
+  .map button[aria-current] { font-size: 13px; min-height: 68px; }
+  .map .dot { width: 38px; height: 38px; }
+  .narrow { display: block; }
+  .map .got { left: calc(50% + 2px); }
+  /* small pictures, so that the keys you are asked to press are on the first screen */
+  .s1 .picture { height: min(100vw, 52vh); }
+  .s2 .picture { height: 232px; }
+  .s3 .picture { height: 190px; }
+  .s4 .picture { height: 246px; }
+  .s4 .stage { display: flex; flex-direction: column; }
+  .s4 .keys { width: 100%; }
+  .s4 .tools { order: 1; padding-top: 6px; }
+  .s4 .chordname { font-size: 30px; min-height: 0; }
+  .s4 .chordname small { font-size: 15px; }
+  .s5 .picture { height: 230px; margin-bottom: 0; }
+  .s6 .picture { height: 220px; }
+  .mel.quiet .cells { display: none; }
+  .map li + li::before { top: 23px; }
+  .keys { padding: 0 2px; }
+  .k { border-radius: 20px; }
+  .hill, #tab-fm1 { padding-left: 16px; padding-right: 16px; }
+  .knobs { gap: 6px; }
+  .track { padding: 4px 3px; }
+  .lane { grid-template-columns: 1fr; gap: 5px; }
+  .lane .btn { width: auto; justify-self: start; min-height: 44px; }
+  .tools .btn { padding: 8px 15px; }
+  .lessons h2 { width: 100%; }
+  .course { gap: 20px 6px; }
+  #songs section { gap: 0 6px; }
+  .lesson { padding: 6px 8px; font-size: 15px; }
+  .course h3 { margin-left: 8px; }
+  .spoke { width: 44px; height: 44px; }
+  .spoke.in { width: 52px; height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body data-tab="learn">
+<header class="top">
+  <div class="brand"><svg id="logo" viewBox="0 0 40 40" aria-hidden="true"></svg>HUE-1</div>
+  <nav class="mapnav" aria-label="Worlds"><ol class="map" id="map"></ol></nav>
+  <nav class="tabs" aria-label="Pages"><a href="#learn" data-tab="learn">Learn</a><a href="#fm-1" data-tab="fm-1">FM-1</a></nav>
+</header>
+
+<main id="tab-learn">
+  <section class="scene" id="scene" aria-labelledby="title">
+    <div class="head"><h1 id="title" tabindex="-1"></h1><p id="say"></p></div>
+    <div class="stage">
+      <div class="picture" id="picture"><canvas id="canvas"></canvas><div class="layer" id="layer"></div></div>
+      <div class="tools" id="tools"></div>
+      <div class="keys" id="keys"></div>
+    </div>
+  </section>
+  <div class="hill">
+    <div class="ask">
+      <button class="hum" id="hum" type="button" aria-label="Hum, your guide. Press for another hint"></button>
+      <p class="bubble" id="hint" role="status"></p>
+      <div class="goal" id="goal">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.3l-5.9 3.2 1.2-6.6L2.500 9.300l6.600-.9z"/></svg>
+        <p id="goal-text" role="status"></p>
+        <button class="btn main" id="goal-start" type="button" hidden>Start</button>
+        <div class="pips" id="pips" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="lessons"><h2>Play on the FM-1</h2><div id="lessons" style="display:contents"></div></div>
+    <div class="turns"><button class="btn" id="prev" type="button"></button><button class="btn main" id="next" type="button"></button></div>
+  </div>
+</main>
+
+<main id="tab-fm1" hidden>
+  <h1 class="sr">The FM-1</h1>
+  <p id="emu-alert" role="alert"></p>
+  <div class="devicebox">
+    <div class="device" id="device">
+      <svg id="panel" viewBox="0 0 1000 640" aria-hidden="true" focusable="false"></svg>
+      <canvas id="screen" width="240" height="240" role="img" aria-label="The FM-1's screen"></canvas>
+      <div id="controls" role="group" aria-label="The FM-1's panel" inert></div>
+      <div class="start" id="start"><button type="button" class="btn main" id="go">Switch on</button></div>
+    </div>
+  </div>
+  <p class="narrow">Slide the FM-1 sideways, or turn your phone.</p>
+  <div class="bar">
+    <span id="emu-status" role="status">Off. Sound starts when you switch it on.</span>
+    <button id="mute" class="btn" type="button" aria-pressed="false">Mute</button>
+    <label class="keyboard"><input type="checkbox" id="shortcuts" checked> Play with the computer keyboard (hold Shift for loud)</label>
+    <p><span class="keyboard shortcut">P = PLAY, O = REC, Esc = HOME, Z/X = OCT. </span>For chords, use <span class="keyboard">the computer keyboard or </span>several fingers<span class="keyboard">: a mouse holds one key</span>.</p>
+  </div>
+  <dl class="controls3">
+    <div><dt>PLAY</dt><dd>go, next, again</dd></div>
+    <div><dt>HOME</dt><dd>back</dd></div>
+    <div><dt>SEQ</dt><dd>songs</dd></div>
+    <div><dt>ARP</dt><dd>mixes</dd></div>
+    <div><dt>REC</dt><dd>hear it again</dd></div>
+    <div><dt>Keys</dt><dd>click near the top for soft, near the bottom for loud</dd></div>
+  </dl>
+  <h2 class="part">Lessons</h2>
+  <div class="course" id="course"></div>
+  <h2 class="part">Songs and mixes</h2>
+  <p class="partnote">Listen, learn it slowly, then at full speed. A mix builds the drums, bass, chords and tune, then you balance them. On the FM-1, press SEQ for songs and ARP for mixes.</p>
+  <div class="course" id="songs"></div>
+  <p class="partnote source">Free and open source (MPL-2.0): <a href="https://github.com/ghaliela/hue-1">code, firmware file and install guide</a>.</p>
+</main>
+<svg id="bigstar" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.300l-5.900 3.200 1.200-6.600L2.500 9.300l6.600-.900z"/></svg>
+<script src="./learn.js" defer></script>
+<script src="./songs.js" defer></script>
+<script src="./device.js" type="module"></script>
+</body>
+</html>
