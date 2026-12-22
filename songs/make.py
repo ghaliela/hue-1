@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """The song book: songs.txt -> hue1/songs.h, and your own songs -> hue1/my_songs.h (kept out of git).
 
-  make.py                      build both headers
+  make.py                      build songs.h: the public songs only
+  make.py --mine               your own songs too: never share what you build with them
   make.py --js FILE            also the lists of names, for the web page
   make.py --add SONG.mid "Title" ["who, when"] [--track N] [--bars N]
-                               turn a MIDI file's melody into songs/private/TITLE.txt, then build
+                               turn a MIDI file's melody into songs/private/TITLE.txt
   make.py --test               the checks
 
 Your own songs: put files like songs.txt in songs/private/, or --add a MIDI file. They stay on this computer."""
@@ -195,9 +196,9 @@ def add(path, title, by, want, bars):
     print(f"  {len(starts)} notes, moved by {shift} semitones -> songs/private/{name}.txt")
 
 
-def build(js):
+def build(js, own_too):
     songs = parse((ROOT / "songs/songs.txt").read_text(), "songs.txt")
-    mine = [s for f in sorted(PRIVATE.glob("*.txt")) for s in parse(f.read_text(), f.name)] if PRIVATE.exists() else []
+    mine = [s for f in sorted(PRIVATE.glob("*.txt")) for s in parse(f.read_text(), f.name)] if own_too else []
     if len(songs) + len(mine) > MAX_SONGS:
         raise SystemExit(f"the song book holds {MAX_SONGS} songs")
     songs.sort(key=lambda s: s["level"])
@@ -250,4 +251,4 @@ if __name__ == "__main__":
         if len(args) < 2:
             raise SystemExit(__doc__)
         add(args[0], args[1], args[2] if len(args) > 2 else "my own copy", int(opt["--track"]) if "--track" in opt else None, int(opt.get("--bars", 24)))
-    build(opt.get("--js"))
+    build(opt.get("--js"), "--mine" in opt)
