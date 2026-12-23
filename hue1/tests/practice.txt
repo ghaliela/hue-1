@@ -1,0 +1,131 @@
+# Practising a song: KNOB1 the speed, KNOB2 one part of it. Neither counts for stars.
+wait 1500
+# Ode to Joy or any song long enough: the fifth of the list
+goto 36
+wait 100
+tap PLAY
+wait 200
+expect step 1
+expect part 0
+# here it waits for the player: no speed to set
+turn K1 2
+wait 60
+expect step 1
+expect speed 0
+turn K2 1
+wait 60
+expect part 1
+expect done 0
+# back to the whole song, and no further
+turn K2 -3
+wait 60
+expect part 0
+# a part comes again and again: played right, it starts over and stays on its step
+turn K2 1
+wait 60
+bot 1
+wait 30000
+expect step 1
+expect part 1
+bot 0
+# OCT+ goes on, with the part kept
+tap OCT+
+wait 60
+expect step 2
+expect part 1
+expect speed 60
+turn K1 2
+wait 60
+expect speed 70
+turn K1 -20
+wait 60
+expect speed 40
+turn K1 40
+wait 60
+expect speed 120
+# the next step has its own speed
+tap OCT+
+wait 60
+expect step 3
+expect speed 100
+# practice only: finished, but no stars given for it
+turn K1 -4
+wait 60
+expect speed 80
+bot 1
+wait 9000
+bot 0
+turn K2 -9
+wait 60
+expect part 0
+tap OCT+
+wait 300
+expect stars36 0
+# a song begun again is whole, at its own speed
+goto 36
+wait 100
+tap PLAY
+wait 60
+expect part 0
+tap OCT+
+wait 60
+expect speed 60
+# a slow run played to its end gives one star, not three
+goto 37
+wait 60
+tap OCT+
+tap OCT+
+wait 60
+turn K1 1
+wait 60
+expect speed 65
+tap OCT+
+wait 60
+turn K1 4
+wait 60
+expect speed 120
+bot 1
+wait 60000
+bot 0
+expect screen 2
+expect stars37 1
+# mixes and lessons have no parts
+goto 96
+wait 100
+turn K2 2
+wait 60
+expect part 0
+goto 13
+wait 100
+turn K2 2
+wait 60
+expect part 0
+# one right note, then the last step left to run out as practice: one star, not three
+goto 38
+wait 60
+tap PLAY
+wait 60
+bot 1
+wait 700
+bot 0
+tap OCT+
+tap OCT+
+wait 60
+expect step 3
+turn K1 1
+wait 90000
+expect screen 2
+expect stars38 1
+# finished for real, then a knob touched before the stars come: they still come
+goto 36
+wait 60
+bot 1
+tap PLAY
+until 36 3
+bot 0
+turn K1 1
+turn K2 1
+turn SELECT 1
+wait 2500
+expect screen 2
+expect stars36 3

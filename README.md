@@ -64,7 +64,7 @@ The rest is there when you want it:
 | PRESETS | change the sound: 16 of them, from piano to brass |
 | SEL | back to the song's own sound |
 | SAVE | make the sound you hear the song's own |
-| KNOB1 to KNOB4 | whatever the screen labels them |
+| KNOB1 to KNOB4 | whatever the screen labels them. In a song: KNOB1 the speed, KNOB2 one part to repeat. Practice like this is not scored |
 | GLO | the list of controls. Any button with no job on a screen shows it too. GLO again: the Connect screen |
 
 SEQ and ARP are shortcuts to Songs and Mixes. The battery is at the top of the three lists and of the GLO screen: one to three

@@ -73,6 +73,12 @@ static struct {                          /* the step being played */
     uint32_t fb_t;
     uint32_t wipe_t;                     /* EDIT: REC pressed once on the melody */
 } r;
+static struct {                          /* practising a song: KNOB2 one part of it, again and again; KNOB1 how fast */
+    int part, speed;                     /* 0 the whole song; 0 the step's own speed, else % */
+    int on, good, miss;                  /* the step under way is practice: the counts before it, back after it */
+    step_t s;
+    tune_t cut;
+} pr;
 static uint32_t edit_t;                  /* the track changed then and is not saved yet; 0 saved */
 static loop_t work;                      /* the loop a step plays */
 static float late_ms;                    /* the learner's usual lateness (and the speaker's): taken out of the judging */
@@ -560,10 +566,56 @@ static void name_say(int p, const char *tail)        /* "Piano" and what follows
     t[i] = 0;
     say(t);
 }
+static int in_song(void)                 /* a song's own steps that are played: they can be practised */
+{
+    return ui.scr == SC_STEP && ui.sel >= SONG0 && ui.sel < MIX0 && r.s->type == S_SEQ;
+}
+static int parts(void)                   /* of about 16 notes */
+{
+    int n = SONGS[ui.sel - SONG0].tune.n;
+    return n < 24 ? 1 : (n + 8) / 16;
+}
+static void practice_end(void)           /* practice is not scored, for better or worse */
+{
+    if (!pr.on)
+        return;
+    r.good = pr.good;
+    r.miss = pr.miss;
+    r.skip = 1;
+    pr.on = 0;
+}
+static const step_t *practice(const step_t *s)       /* step s, or the part of it and the speed picked */
+{
+    const tune_t *t = s->p;
+    int n = t->n, k = parts(), from;
+    if (pr.part > k)
+        pr.part = 0;
+    if (!pr.part && (!pr.speed || !s->b))
+        return s;
+    pr.cut = *t;
+    if (pr.part) {
+        from = (pr.part - 1) * n / k;
+        pr.cut.t = t->t + from;
+        pr.cut.n = (uint8_t)(pr.part * n / k - from);
+    }
+    pr.s = *s;
+    pr.s.p = &pr.cut;
+    if (pr.speed && s->b)
+        pr.s.a = (uint8_t)pr.speed;
+    pr.on = 1;
+    pr.good = r.good;
+    pr.miss = r.miss;
+    return &pr.s;
+}
 static void step_enter(int i)
 {
     const step_t *s = &r.l->s[i];
     uint32_t j;
+    practice_end();
+    if (i != r.step)
+        pr.speed = 0;                    /* (each step has its own) */
+    if (ui.sel >= SONG0 && ui.sel < MIX0 && s->type == S_SEQ)
+        s = practice(s);
     demo_stop();
     eng_stop();
     eng_quiet();
@@ -624,7 +676,7 @@ static void step_enter(int i)
             work.drum[j] = 0;
         eng_start(&work, L_DRUM | L_CLICK, 0);
     } else if (s->type == S_SEQ && s->b) {
-        work.bpm = (uint8_t)(((const tune_t *)s->p)->bpm * (s->a ? s->a : 100u) / 100u);
+        work.bpm = (uint8_t)clamp((int32_t)(((const tune_t *)s->p)->bpm * (s->a ? s->a : 100u) / 100u), 20, 240);
         if (ui.sel >= SONG0 && ui.sel < MIX0 && SONGS[ui.sel - SONG0].drums != 1u) {
             int slow = SONGS[ui.sel - SONG0].drums == 2u;
             work.drum[D_KICK] = slow ? 0x0001u : 0;
@@ -701,12 +753,17 @@ static void lesson_start(int l)
     if (ui.lag)
         say("Bluetooth sound is late");
     r.good = r.miss = r.skip = 0;
+    pr.part = pr.speed = pr.on = 0;
+    r.step = 0;
     ui.scr = SC_STEP;
     step_enter(0);
 }
 static void lesson_end(void)
 {
-    int all = r.good + r.miss, pct = all ? r.good * 100 / all : r.skip ? 0 : 100, was = rank_of(star_sum());
+    int all, pct, was = rank_of(star_sum()), tried = pr.on;
+    practice_end();
+    all = r.good + r.miss;
+    pct = tried ? 0 : all ? r.good * 100 / all : r.skip ? 0 : 100;    /* (ended in practice: one star) */
     demo_stop();
     if (ui.sel != (int32_t)NLESSON - 1 && !mix) {    /* (a finished track or mix plays on under its stars) */
         eng_stop();
@@ -882,6 +939,8 @@ static void seq_run(void)
     const tune_t *t = r.s->p;
     float want = r.s->b ? (float)(pos_ms() * 16 / ms_per_step()) / 16.0f : (float)seq_start(r.n);
     r.fall = r.s->b ? want : r.fall + (want - r.fall) * 0.22f;
+    if (!r.s->b && r.n >= t->n)
+        step_done();
     if (!r.s->b || r.done_t)
         return;
     while (r.n < t->n && pos_ms() - seq_start(r.n) * ms_per_step() > 300) {
@@ -1327,7 +1386,41 @@ static void turn(int e, int32_t d)
     if (ui.scr != SC_STEP)
         return;
     r.acted = ui.now;
-    if (s->type == S_MIX && e >= EN_K1) {
+    if (in_song() && r.done_t && !pr.on)
+        return;                          /* (just finished: its stars are on their way) */
+    if (in_song() && k == 0) {
+        int own = r.l->s[r.step].a;      /* 60 or 100 */
+        char t[16] = "Speed ";
+        if (!s->b) {
+            say("It waits for you here");
+            return;
+        }
+        pr.speed = clamp((pr.speed ? pr.speed : own) + (d > 0 ? 5 : -5), 40, 120);
+        put_int(t + 6, pr.speed);
+        for (k = 6; t[k]; k++)
+            ;
+        t[k] = '%';
+        t[k + 1] = 0;
+        if (pr.speed == own)
+            pr.speed = 0;
+        step_enter(r.step);
+        say(t);
+    } else if (in_song() && k == 1) {
+        char t[24] = "Part ";
+        int was = pr.part;
+        pr.part = parts() < 2 ? 0 : clamp(pr.part + (d > 0 ? 1 : -1), 0, parts());
+        if (pr.part != was)
+            step_enter(r.step);
+        put_int(t + 5, pr.part);
+        for (k = 5; t[k]; k++)
+            ;
+        t[k++] = ' ';
+        t[k++] = 'o';
+        t[k++] = 'f';
+        t[k++] = ' ';
+        put_int(t + k, parts());
+        say(pr.part ? t : "The whole song");
+    } else if (s->type == S_MIX && e >= EN_K1) {
         r.kv[k] = clamp(r.kv[k] + 4 * d, 0, 100);
         faders();
     } else if (s->type == S_KNOB && e >= EN_K1 && k < s->a) {
@@ -1805,8 +1898,12 @@ static void step_run(void)               /* what happens by itself */
     const step_t *s = r.s;
     demo_run();
     if (r.done_t) {
-        if (ui.now - r.done_t > 1300u)
-            next_step();
+        if (ui.now - r.done_t > 1300u) {
+            if (in_song() && pr.part)
+                step_enter(r.step);      /* (the part again, until OCT+ or PLAY) */
+            else
+                next_step();
+        }
         return;
     }
     if (r.wait && (int32_t)(ui.now - r.wait_t) >= 0) {
@@ -2357,6 +2454,29 @@ static void draw_step(void)
         text_mid(120, 14, &FONT_B, ui.msg, HUE[4]);
     else
         para(8, 0, waits ? 224 : 226, 16, &FONT_S, s->txt, TEXT, 1);
+    if (in_song()) {
+        char t[24] = "KNOB2 whole song";
+        uint32_t j;
+        if (pr.part) {
+            t[6] = 'p', t[7] = 'a', t[8] = 'r', t[9] = 't', t[10] = ' ';
+            put_int(t + 11, pr.part);
+            for (j = 11; t[j]; j++)
+                ;
+            t[j++] = '/';
+            put_int(t + j, parts());
+        }
+        if (parts() > 1)
+            cv_text(232 - text_w(&FONT_XS, t), 33, &FONT_XS, t, pr.part ? HUE[4] : MUTED);
+        if (s->b) {
+            char v[20] = "KNOB1 speed ";
+            put_int(v + 12, s->a);
+            for (j = 12; v[j]; j++)
+                ;
+            v[j] = '%';
+            v[j + 1] = 0;
+            cv_text(8, 33, &FONT_XS, v, pr.speed ? HUE[4] : MUTED);
+        }
+    }
     if (s->type == S_KNOB) {
         const knob_t *k = s->p;
         for (i = 0; i < s->a; i++) {
@@ -2865,6 +2985,9 @@ static uint32_t bot_keys(void)           /* what a learner would hold down now *
 
 int app_expect(const char *what, int *got)
 {
+    if (!strcmp(what, "part")) { *got = pr.part; return 1; }
+    if (!strcmp(what, "speed")) { *got = ui.scr == SC_STEP && r.s->type == S_SEQ ? r.s->a : -1; return 1; }
+    if (!strcmp(what, "notes")) { *got = ui.scr == SC_STEP && r.s->type == S_SEQ ? ((const tune_t *)r.s->p)->n : -1; return 1; }
     if (!strncmp(what, "stars", 5))      /* starsN: lesson N's */
         *got = *star_of(atoi(what + 5) % NPLAY);
     else if (!strcmp(what, "row"))
@@ -2965,7 +3088,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
                 bat_test = (int)mk(7) - 2;
             monkey_poke(120);
             run_ms(1);
-            if (ui.sel < 0 || ui.sel >= NPLAY || !play_ok((int)ui.sel) || (ui.scr == SC_STEP && (r.step < 0 || r.step >= r.l->n || r.s != &r.l->s[r.step]))) {
+            if (ui.sel < 0 || ui.sel >= NPLAY || !play_ok((int)ui.sel) || (ui.scr == SC_STEP && (r.step < 0 || r.step >= r.l->n || (r.s != &r.l->s[r.step] && r.s != &pr.s)))) {
                 printf("FAIL monkey: screen %d, play %d, step %d\n", ui.scr, (int)ui.sel, r.step);
                 exit(1);
             }
@@ -2975,6 +3098,14 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         held_btn = held_keys = 0;
         bot = was;
         run_ms(200);
+    } else if (!strcmp(cmd, "until")) {      /* until PLAY STEP: the bot plays on until that step is just finished */
+        int ms = 0;
+        while (ms++ < 400000 && !(ui.scr == SC_STEP && ui.sel == atoi(a) && r.step == atoi(b) && r.done_t))
+            run_ms(1);
+        if (ms >= 400000) {
+            printf("FAIL until: step %s not finished\n", b);
+            exit(1);
+        }
     } else if (!strcmp(cmd, "finish")) {   /* finish L: the bot plays lesson L through, pressing PLAY where it is asked */
         int l = atoi(a), was = bot, ms = 0;
         if (!bot)

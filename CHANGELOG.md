@@ -8,6 +8,9 @@ Each version is a tag and a [release](https://github.com/ghaliela/hue-1/releases
 - **Bluetooth MIDI with a computer**, both ways: its notes play HUE-1, and the FM-1's keys play it. The keys go out over the USB cable too.
 - **Bluetooth headphones and speakers**, for listening. They play late; the picture and the timing of the lessons wait for them.
 - Bluetooth is off until you turn it on.
+- **Practise a song your way**: KNOB1 sets the speed, 40 to 120 %, and KNOB2 picks one part, which comes again until you go on. Practice is not scored.
+- Some earbuds (a Soundcore Liberty 5) connected and stayed silent: they take only the smallest Bluetooth packets. The fix is in
+  `patches/fm1-base-dm1.patch`, not tried on a real FM-1 yet and not applied by the build: `git -C fm1-base apply ../patches/fm1-base-dm1.patch`.
 - `./stress.sh` looks for crashes, and `./release.sh` builds nothing if a test fails.
 
 ## 0.3.2 (not released yet: being tried on a real FM-1)
