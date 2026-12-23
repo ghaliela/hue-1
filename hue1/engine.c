@@ -52,7 +52,7 @@ static struct { float env[NDRUM + 1]; uint32_t ph[NDRUM + 1]; float t; float lp,
 /* ---------------------------------------------------------------- events --- */
 enum { EV_ON, EV_OFF, EV_DRUM, EV_QUIET, EV_START, EV_STOP };
 typedef struct { uint8_t type, ch, a, b; float vel; } ev_t;
-#define QN 64u
+#define QN 256u
 static volatile ev_t q[QN];
 static volatile uint32_t q_w, q_r;
 static const loop_t *volatile next_loop;
@@ -61,8 +61,8 @@ static volatile uint32_t next_layers;
 static void push(int type, int ch, int a, int b, float vel)
 {
     uint32_t w = q_w;
-    if (w - q_r >= QN)
-        return;
+    if (w - q_r >= (type == EV_ON || type == EV_DRUM ? QN - 64u : QN))
+        return;                          /* (the last places are for what ends a note or starts and stops the loop) */
     q[w % QN].type = (uint8_t)type;
     q[w % QN].ch = (uint8_t)ch;
     q[w % QN].a = (uint8_t)a;
@@ -136,7 +136,7 @@ static inline int32_t sin15(uint32_t p)
 static void voice_run(voice_t *x, float *out, uint32_t n)
 {
     const patch_t *p = &eng_patch[x->ch];
-    uint32_t cp = x->cp, mp = x->mp, ci = x->ci, mi = (uint32_t)((float)ci * p->ratio);
+    uint32_t cp = x->cp, mp = x->mp, ci = x->ci, mi = (uint32_t)fm_minf((float)ci * p->ratio, 2.1e9f);   /* (the top notes: kept in range) */
     float amp = x->vel * p->gain * (0.20f / 32768.0f);
     while (n) {
         uint32_t c = n < CHUNK ? n : CHUNK, i;

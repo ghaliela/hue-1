@@ -1,0 +1,74 @@
+# Random hands on everything (buttons, keys, knobs, MIDI, mid-drawing too), over damaged saves and saves that fail.
+wait 1500
+junk 1
+reboot
+wait 1500
+tap GLO
+turn SELECT 1
+usbh plug Keys
+wait 400
+monkey 1 60000
+flash_fail 1
+usbh unplug
+monkey 101 60000
+flash_fail 0
+junk 2
+reboot
+wait 1500
+tap GLO
+turn SELECT 1
+usbh plug Keys
+wait 400
+monkey 2 60000
+flash_fail 1
+usbh unplug
+monkey 102 60000
+flash_fail 0
+junk 3
+reboot
+wait 1500
+tap GLO
+turn SELECT 1
+usbh plug Keys
+wait 400
+monkey 3 60000
+flash_fail 1
+usbh unplug
+monkey 103 60000
+flash_fail 0
+junk 4
+reboot
+wait 1500
+tap GLO
+turn SELECT 1
+usbh plug Keys
+wait 400
+monkey 4 60000
+flash_fail 1
+usbh unplug
+monkey 104 60000
+flash_fail 0
+junk 5
+reboot
+wait 1500
+tap GLO
+turn SELECT 1
+usbh plug Keys
+wait 400
+monkey 5 60000
+flash_fail 1
+usbh unplug
+monkey 105 60000
+flash_fail 0
+junk 6
+reboot
+wait 1500
+tap GLO
+turn SELECT 1
+usbh plug Keys
+wait 400
+monkey 6 60000
+flash_fail 1
+usbh unplug
+monkey 106 60000
+flash_fail 0

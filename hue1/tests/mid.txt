@@ -1,0 +1,1437 @@
+wait 1500
+# Any button, pressed while any screen is being drawn: the screen may only change after it (0.3.0 crashed here).
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 0 1
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 0 2
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 0 5
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 1 1
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 1 2
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 1 5
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 2 1
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 2 2
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 2 5
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 3 1
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 3 2
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 3 5
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 4 1
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 4 2
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 4 5
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 5 1
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 5 2
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 5 5
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 6 1
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 6 2
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 6 5
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 7 1
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 7 2
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 7 5
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 8 1
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 8 2
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 8 5
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 9 1
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 9 2
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 9 5
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 10 1
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 10 2
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 10 5
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 11 1
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 11 2
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 11 5
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 12 1
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 12 2
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 12 5
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 13 1
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 13 2
+# map
+goto 0
+wait 60
+tap HOME
+wait 40
+mid 13 5
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 0 1
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 0 2
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 0 5
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 1 1
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 1 2
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 1 5
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 2 1
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 2 2
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 2 5
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 3 1
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 3 2
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 3 5
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 4 1
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 4 2
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 4 5
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 5 1
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 5 2
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 5 5
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 6 1
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 6 2
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 6 5
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 7 1
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 7 2
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 7 5
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 8 1
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 8 2
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 8 5
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 9 1
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 9 2
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 9 5
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 10 1
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 10 2
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 10 5
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 11 1
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 11 2
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 11 5
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 12 1
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 12 2
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 12 5
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 13 1
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 13 2
+# songs
+goto 36
+wait 60
+tap HOME
+wait 40
+mid 13 5
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 0 1
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 0 2
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 0 5
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 1 1
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 1 2
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 1 5
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 2 1
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 2 2
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 2 5
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 3 1
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 3 2
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 3 5
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 4 1
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 4 2
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 4 5
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 5 1
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 5 2
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 5 5
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 6 1
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 6 2
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 6 5
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 7 1
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 7 2
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 7 5
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 8 1
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 8 2
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 8 5
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 9 1
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 9 2
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 9 5
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 10 1
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 10 2
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 10 5
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 11 1
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 11 2
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 11 5
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 12 1
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 12 2
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 12 5
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 13 1
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 13 2
+# mixes
+goto 99
+wait 60
+tap HOME
+wait 40
+mid 13 5
+# song
+goto 36
+wait 100
+mid 0 1
+# song
+goto 36
+wait 100
+mid 0 2
+# song
+goto 36
+wait 100
+mid 0 5
+# song
+goto 36
+wait 100
+mid 1 1
+# song
+goto 36
+wait 100
+mid 1 2
+# song
+goto 36
+wait 100
+mid 1 5
+# song
+goto 36
+wait 100
+mid 2 1
+# song
+goto 36
+wait 100
+mid 2 2
+# song
+goto 36
+wait 100
+mid 2 5
+# song
+goto 36
+wait 100
+mid 3 1
+# song
+goto 36
+wait 100
+mid 3 2
+# song
+goto 36
+wait 100
+mid 3 5
+# song
+goto 36
+wait 100
+mid 4 1
+# song
+goto 36
+wait 100
+mid 4 2
+# song
+goto 36
+wait 100
+mid 4 5
+# song
+goto 36
+wait 100
+mid 5 1
+# song
+goto 36
+wait 100
+mid 5 2
+# song
+goto 36
+wait 100
+mid 5 5
+# song
+goto 36
+wait 100
+mid 6 1
+# song
+goto 36
+wait 100
+mid 6 2
+# song
+goto 36
+wait 100
+mid 6 5
+# song
+goto 36
+wait 100
+mid 7 1
+# song
+goto 36
+wait 100
+mid 7 2
+# song
+goto 36
+wait 100
+mid 7 5
+# song
+goto 36
+wait 100
+mid 8 1
+# song
+goto 36
+wait 100
+mid 8 2
+# song
+goto 36
+wait 100
+mid 8 5
+# song
+goto 36
+wait 100
+mid 9 1
+# song
+goto 36
+wait 100
+mid 9 2
+# song
+goto 36
+wait 100
+mid 9 5
+# song
+goto 36
+wait 100
+mid 10 1
+# song
+goto 36
+wait 100
+mid 10 2
+# song
+goto 36
+wait 100
+mid 10 5
+# song
+goto 36
+wait 100
+mid 11 1
+# song
+goto 36
+wait 100
+mid 11 2
+# song
+goto 36
+wait 100
+mid 11 5
+# song
+goto 36
+wait 100
+mid 12 1
+# song
+goto 36
+wait 100
+mid 12 2
+# song
+goto 36
+wait 100
+mid 12 5
+# song
+goto 36
+wait 100
+mid 13 1
+# song
+goto 36
+wait 100
+mid 13 2
+# song
+goto 36
+wait 100
+mid 13 5
+# mix
+goto 99
+wait 100
+mid 0 1
+# mix
+goto 99
+wait 100
+mid 0 2
+# mix
+goto 99
+wait 100
+mid 0 5
+# mix
+goto 99
+wait 100
+mid 1 1
+# mix
+goto 99
+wait 100
+mid 1 2
+# mix
+goto 99
+wait 100
+mid 1 5
+# mix
+goto 99
+wait 100
+mid 2 1
+# mix
+goto 99
+wait 100
+mid 2 2
+# mix
+goto 99
+wait 100
+mid 2 5
+# mix
+goto 99
+wait 100
+mid 3 1
+# mix
+goto 99
+wait 100
+mid 3 2
+# mix
+goto 99
+wait 100
+mid 3 5
+# mix
+goto 99
+wait 100
+mid 4 1
+# mix
+goto 99
+wait 100
+mid 4 2
+# mix
+goto 99
+wait 100
+mid 4 5
+# mix
+goto 99
+wait 100
+mid 5 1
+# mix
+goto 99
+wait 100
+mid 5 2
+# mix
+goto 99
+wait 100
+mid 5 5
+# mix
+goto 99
+wait 100
+mid 6 1
+# mix
+goto 99
+wait 100
+mid 6 2
+# mix
+goto 99
+wait 100
+mid 6 5
+# mix
+goto 99
+wait 100
+mid 7 1
+# mix
+goto 99
+wait 100
+mid 7 2
+# mix
+goto 99
+wait 100
+mid 7 5
+# mix
+goto 99
+wait 100
+mid 8 1
+# mix
+goto 99
+wait 100
+mid 8 2
+# mix
+goto 99
+wait 100
+mid 8 5
+# mix
+goto 99
+wait 100
+mid 9 1
+# mix
+goto 99
+wait 100
+mid 9 2
+# mix
+goto 99
+wait 100
+mid 9 5
+# mix
+goto 99
+wait 100
+mid 10 1
+# mix
+goto 99
+wait 100
+mid 10 2
+# mix
+goto 99
+wait 100
+mid 10 5
+# mix
+goto 99
+wait 100
+mid 11 1
+# mix
+goto 99
+wait 100
+mid 11 2
+# mix
+goto 99
+wait 100
+mid 11 5
+# mix
+goto 99
+wait 100
+mid 12 1
+# mix
+goto 99
+wait 100
+mid 12 2
+# mix
+goto 99
+wait 100
+mid 12 5
+# mix
+goto 99
+wait 100
+mid 13 1
+# mix
+goto 99
+wait 100
+mid 13 2
+# mix
+goto 99
+wait 100
+mid 13 5
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 0 1
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 0 2
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 0 5
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 1 1
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 1 2
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 1 5
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 2 1
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 2 2
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 2 5
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 3 1
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 3 2
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 3 5
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 4 1
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 4 2
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 4 5
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 5 1
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 5 2
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 5 5
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 6 1
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 6 2
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 6 5
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 7 1
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 7 2
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 7 5
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 8 1
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 8 2
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 8 5
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 9 1
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 9 2
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 9 5
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 10 1
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 10 2
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 10 5
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 11 1
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 11 2
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 11 5
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 12 1
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 12 2
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 12 5
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 13 1
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 13 2
+# help
+goto 0
+wait 60
+tap HOME
+tap GLO
+mid 13 5
+# result
+finish 0
+mid 0 1
+# result
+finish 0
+mid 0 2
+# result
+finish 0
+mid 1 1
+# result
+finish 0
+mid 1 2
+# result
+finish 0
+mid 2 1
+# result
+finish 0
+mid 2 2
+# result
+finish 0
+mid 3 1
+# result
+finish 0
+mid 3 2
+# result
+finish 0
+mid 4 1
+# result
+finish 0
+mid 4 2
+# result
+finish 0
+mid 5 1
+# result
+finish 0
+mid 5 2
+# result
+finish 0
+mid 6 1
+# result
+finish 0
+mid 6 2
+# result
+finish 0
+mid 7 1
+# result
+finish 0
+mid 7 2
+# result
+finish 0
+mid 8 1
+# result
+finish 0
+mid 8 2
+# result
+finish 0
+mid 9 1
+# result
+finish 0
+mid 9 2
+# result
+finish 0
+mid 10 1
+# result
+finish 0
+mid 10 2
+# result
+finish 0
+mid 11 1
+# result
+finish 0
+mid 11 2
+# result
+finish 0
+mid 12 1
+# result
+finish 0
+mid 12 2
+# result
+finish 0
+mid 13 1
+# result
+finish 0
+mid 13 2
+# and a press that short is not lost
+goto 0
+wait 60
+tap HOME
+expect screen 0
+mid 6 1
+expect screen 3

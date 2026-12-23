@@ -28,6 +28,8 @@ def note(tok, where):
     n = 0 if tok[0] == "r" else 12 * (int(m[3]) + 1) + PC[m[1]] + (m[2] == "#")
     if n and not LOW <= n <= HIGH:
         raise SystemExit(f"{where}: {tok} is outside F3 .. G5")
+    if not 1 <= int(m[4] or 1) <= 64:
+        raise SystemExit(f"{where}: {tok} lasts 1 to 64")
     return n, int(m[4] or 1)
 
 

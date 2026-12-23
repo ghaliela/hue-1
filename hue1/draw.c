@@ -18,7 +18,7 @@ static const uint8_t BLACK_AT[11] = {0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14};   /* t
  * screen takes the FM-1 20 to 77 ms to send; a tap in time cannot wait for that. */
 #define STRIP 8u
 static uint16_t shown[240 * 240] PLAT_POOL, band_px[2][240 * STRIP] PLAT_POOL;
-static void input(void);
+static void input_in_draw(void);
 static void show(uint32_t y0)
 {
     static uint32_t turn_b;
@@ -43,7 +43,7 @@ static void show(uint32_t y0)
                 shown[(y0 + y + b) * 240u + x] = t[n++] = cv_px[(y + b) * 240u + x];
         lcd_blit(lo, y0 + y, hi - lo, h, t);         /* (it waits for the band before: the other buffer) */
         turn_b++;
-        input();
+        input_in_draw();
     }
 }
 static void show_reset(uint16_t c)       /* the screen is all c now */

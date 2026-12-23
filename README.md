@@ -33,8 +33,10 @@ as techno, *Für Elise* as trap, *Mountain King* as drum & bass, and *Night Bus*
 
 ## Install
 
-This page describes 0.3.0, which is being tried on a real FM-1 before its release. The released version is 0.2.1: it has
-the same lessons, songs and mixes, but no presets, MIDI keyboard, tabs or help, and SEQ and ARP open the songs and mixes.
+This page describes 0.3.2, which is being tried on a real FM-1 before its release. The released version is 0.2.1: it has
+the same lessons, songs and mixes, but no presets, MIDI keyboard, tabs, help or battery level, and SEQ and ARP open the songs and mixes.
+
+> **Known problem in 0.2.1:** changing screens with a button can crash it, at random. It shows a red screen and restarts by itself. Fixed in 0.3.2.
 
 Download `hue1-0.2.1.fwsc` from the [releases](https://github.com/ghaliela/hue-1/releases) and follow
 [INSTALL.md](INSTALL.md). What changed in each version is in [CHANGELOG.md](CHANGELOG.md). The guide covers the backup, the install and the way back to the original firmware.
@@ -65,7 +67,8 @@ The rest is there when you want it:
 | KNOB1 to KNOB4 | whatever the screen labels them |
 | GLO | the list of controls. Any button with no job on a screen shows it too |
 
-SEQ and ARP are shortcuts to Songs and Mixes.
+SEQ and ARP are shortcuts to Songs and Mixes. The battery is at the top of the three lists and of the GLO screen: one to three
+bars, red when nearly empty, a bolt on USB power.
 
 ## Play on a full-size keyboard
 
@@ -107,7 +110,7 @@ Set up [fm1-base](https://github.com/charlesvestal/fm1-base)'s tools as its READ
 
 | Command | Result |
 | --- | --- |
-| `./test.sh` | builds the simulator and plays every lesson, song and mix through |
+| `./test.sh` | builds the simulator, plays every lesson, song and mix through, then presses everything at random over damaged saves |
 | `./web/build.sh` | the page, in `dist/` (needs Docker, for Emscripten) |
 | `./release.sh 0.2.1` | the firmware, `hue1/build/hue1-0.2.1.fwsc` |
 | `python3 songs/make.py` | `hue1/songs.h` from `songs/songs.txt` |
