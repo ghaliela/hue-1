@@ -25,14 +25,15 @@ enum { SONG0 = 32, MIX0 = 96, NPLAY = 128 };
 typedef struct {
     uint32_t magic;
     uint8_t stars[NLESSON];              /* 0 not done, 1..3 (web/device.js reads them at byte 4) */
-    uint8_t last, sound, rsv[2];
+    uint8_t last, sound, bt, lag;        /* bt: BT_*; lag: how late the headphones play, 10 ms each, 0 not set (older saves: both 0) */
     loop_t trk;                          /* the player's own track */
     uint8_t more[NPLAY - SONG0];         /* the songs' and the mixes' stars (an older save ends before them) */
     uint8_t fav[NPLAY - SONG0];          /* the sound the player gave each, + 1; 0: its own (the same) */
 } save_t;
 static save_t sv;
 
-enum { SC_MAP, SC_STEP, SC_RESULT, SC_BOOK, SC_HELP };
+enum { SC_MAP, SC_STEP, SC_RESULT, SC_BOOK, SC_HELP, SC_LINK };
+enum { BT_ON = 1, BT_EARS = 2 };         /* Bluetooth on; and headphones to connect at power-on */
 static struct {
     uint8_t scr;
     uint32_t keys, btn, hit, t0, now;         /* held; when the screen or step began; this pass */
@@ -45,6 +46,7 @@ static struct {
     int at[2];                           /* the song and the mix last looked at */
     int snd, snd_id;                     /* the sound picked for lesson, song or mix snd_id; -1: each step's own */
     int back;                            /* the screen under the help */
+    uint32_t lag;                        /* ms the sound comes late: Bluetooth headphones playing; else 0 */
     int big;                             /* playing on a MIDI keyboard: the screen shows a piano */
 } ui;
 
@@ -101,7 +103,8 @@ static int white_at(uint32_t k)          /* key k as a white key 0..15, -1 a bla
 static int half_of(uint32_t k) { return k < 13u ? 0 : 1; }
 
 /* ------------------------------------------------------------ the guide's tunes --- */
-static struct { const tune_t *t; int i, on; uint32_t next; } demo;
+static struct { const tune_t *t; int i, on, tail; uint32_t next; } demo;   /* tail: played, not all heard yet */
+static struct { uint32_t t[16], w, r; uint8_t code[16]; int now; } heard;  /* its notes wait here until they are heard */
 static tnote_t dyn_t[8];
 static tune_t dyn = {0, 90, dyn_t};
 static float dyn_vel[8];
@@ -111,13 +114,23 @@ static void code_play(int code, float vel)
     if (code >= 100) {
         int minor = code == 111, d = minor ? 0 : code - 100, root = 60 + triad_note(d, 0);
         eng_chord(CH_GUIDE, root, minor ? 3 : triad_note(d, 1) - triad_note(d, 0), vel);
-        if (vel > 0.0f)
-            ui.hue = root % 12;
     } else if (code) {
         eng_note(CH_GUIDE, code, vel);
-        if (vel > 0.0f)
-            ui.hue = code % 12;
     }
+}
+static void heard_run(void)              /* the guide's note on the screen when it reaches the ear */
+{
+    while (heard.r != heard.w && (heard.w - heard.r > 15u || (int32_t)(ui.now - heard.t[heard.r % 16u]) >= 0)) {
+        int c = heard.now = heard.code[heard.r++ % 16u];
+        if (c)
+            ui.hue = (c == 111 ? 60 : c >= 100 ? 60 + triad_note(c - 100, 0) : c) % 12;
+    }
+}
+static void heard_add(int code)
+{
+    heard.t[heard.w % 16u] = ui.now + ui.lag;
+    heard.code[heard.w++ % 16u] = (uint8_t)code;
+    heard_run();
 }
 static void midi_release(void);          /* every note a MIDI keyboard holds let go: a pulled cable never says so */
 static void demo_stop(void)
@@ -125,7 +138,9 @@ static void demo_stop(void)
     if (demo.t && demo.on)
         code_play(demo.on, 0.0f);
     demo.t = 0;
-    demo.on = 0;
+    demo.on = demo.tail = 0;
+    heard.r = heard.w;
+    heard.now = 0;
 }
 static void demo_start(const tune_t *t)
 {
@@ -136,21 +151,30 @@ static void demo_start(const tune_t *t)
 }
 static void demo_run(void)
 {
+    heard_run();
     if (!demo.t || (int32_t)(ui.now - demo.next) < 0)
         return;
     if (demo.on)
         code_play(demo.on, 0.0f);
     demo.on = 0;
     if (demo.i >= demo.t->n) {
+        if (!demo.tail) {
+            heard_add(0);
+            demo.tail = 1;
+            demo.next = ui.now + ui.lag;
+            if (ui.lag)
+                return;
+        }
         demo.t = 0;
         return;
     }
     demo.on = demo.t->t[demo.i].note;
     code_play(demo.on, demo.t == &dyn ? dyn_vel[demo.i] : 0.8f);
+    heard_add(demo.on);
     demo.next = ui.now + demo.t->t[demo.i].len * 30000u / demo.t->bpm;
     demo.i++;
 }
-static int demo_code(void) { return demo.t ? demo.on : 0; }
+static int demo_code(void) { return demo.t ? heard.now : 0; }
 
 /* ----------------------------------------------------------------- saving --- */
 static int trk_ok(const loop_t *l)
@@ -186,6 +210,10 @@ static void load(void)
              && trk_ok(&sv.trk);
     if (sv.sound >= NPATCH)
         sv.sound = 0;
+    if (sv.bt > (BT_ON | BT_EARS))
+        sv.bt = 0;
+    if (sv.lag > 50u)
+        sv.lag = 0;
     for (i = 0; ok && i < NLESSON; i++)
         ok = sv.stars[i] <= 3u;
     for (i = 0; i < sizeof sv.more; i++)
@@ -199,7 +227,7 @@ static void load(void)
     sv.magic = SAVE_MAGIC;
     for (i = 0; i < NLESSON; i++)
         sv.stars[i] = 0;
-    sv.last = sv.sound = sv.rsv[0] = sv.rsv[1] = 0;
+    sv.last = sv.sound = sv.bt = sv.lag = 0;
     trk_clear(&sv.trk);
 }
 static void say(const char *t)
@@ -670,6 +698,8 @@ static void lesson_start(int l)
         sv.last = (uint8_t)ui.sel;
     r.l = lesson_make(ui.sel);
     sound_pick();
+    if (ui.lag)
+        say("Bluetooth sound is late");
     r.good = r.miss = r.skip = 0;
     ui.scr = SC_STEP;
     step_enter(0);
@@ -730,7 +760,7 @@ static uint32_t targets(void)
     case S_JAM: return s->b && (eng_pos() >> 13 & 1) ? 0 : safe_keys();   /* two bars of 16 x 256 */
     case S_ECHO:
         if (demo.t)
-            return demo.on ? 1u << (demo.on - KEY0) : 0;
+            return demo_code() ? 1u << (demo_code() - KEY0) : 0;
         return r.slip || waited() ? 1u << (r.phrase[r.listen] - KEY0) : safe_keys() & 0x000FFF80u;
     case S_EDIT: return s->a == 3 ? safe_keys() : 0;
     case S_GRID:                         /* the white keys still to switch on */
@@ -1108,10 +1138,18 @@ static void help(int on)                 /* the controls, over any screen; a ste
             step_enter(r.step);
     }
 }
+static void link_close(void);           /* the Connect screen: below */
+static void link_play(void);
+static void link_look(void);
+static int bt_up(void);
+static int ears_busy(void);
+static void link_turn(int e, int32_t d);
 static void leave(void)                  /* HOME: back to the list this came from; there, the next tab */
 {
     keep();
-    if (ui.scr == SC_HELP)
+    if (ui.scr == SC_LINK)
+        link_close();
+    else if (ui.scr == SC_HELP)
         help(0);
     else if (ui.scr == SC_MAP)
         go_book(ui.at[0]);
@@ -1134,6 +1172,10 @@ static void jump(int d)                  /* OCT in a lesson: a part back, or on 
 }
 static void press_play(void)
 {
+    if (ui.scr == SC_LINK) {
+        link_play();
+        return;
+    }
     if (ui.scr == SC_HELP) {
         help(0);
         return;
@@ -1176,6 +1218,13 @@ static void press_play(void)
 static void press_rec(void)
 {
     uint32_t i;
+    if (ui.scr == SC_LINK) {
+        if (bt_up() && ears_busy())
+            say("Disconnect them first");
+        else
+            link_look();
+        return;
+    }
     if (ui.scr == SC_HELP) {
         help(0);
         return;
@@ -1252,11 +1301,10 @@ static void turn(int e, int32_t d)
 {
     const step_t *s = r.s;
     int k = e - EN_K1;
-    if (ui.scr == SC_HELP) {
-        if (e == EN_SELECT)
-            plat_usb_host(d > 0);
+    if (ui.scr == SC_LINK)
+        link_turn(e, d);
+    if (ui.scr == SC_LINK || ui.scr == SC_HELP)
         return;
-    }
     if (ui.scr == SC_STEP && (e == EN_SELECT || (e == EN_PRESET && s->vis == V_SHAPES)))
         k = 0;                           /* SELECT picks what KNOB1 picks */
     else if (e == EN_PRESET) {
@@ -1380,6 +1428,18 @@ static void midi_release(void)
     for (n = 0; n < 128; n++)
         midi_off(n);
 }
+static uint32_t out_keys, out_t[NKEYS];  /* the FM-1's keys held, as sent, and when */
+static void midi_out(uint32_t keys)      /* they play a computer too, by Bluetooth or cable (not a keyboard on the USB port) */
+{
+    uint32_t k, d = keys ^ out_keys, to = TO_BLE | (plat_usb_host_state() == USBH_OFF ? TO_USB : 0u);
+    for (k = 0; d && k < NKEYS; k++)
+        if (d >> k & 1u) {
+            uint32_t v = touch_vel(k) ? touch_vel(k) : 100u;
+            out_t[k] = ui.now | 1u;
+            plat_midi_send((keys >> k & 1u ? 0x9009u | v << 24 : 0x8008u) | (KEY0 + k) << 16, to);
+        }
+    out_keys = keys;
+}
 static int midi_run(void)                /* 1: a key went down or up */
 {
     int any = 0, n, k;
@@ -1394,6 +1454,8 @@ static int midi_run(void)                /* 1: a key went down or up */
     for (; mq_r != mq_w; mq_r++) {
         uint32_t p = mq[mq_r % MQN], st = p >> 8 & 0xF0u, v = p >> 24 & 127u;
         n = (int)(p >> 16 & 127u);
+        if (st == 0x90u && v && n >= KEY0 && n < KEY0 + (int)NKEYS && (out_keys >> (n - KEY0) & 1u || (out_t[n - KEY0] && ui.now - out_t[n - KEY0] < 300u)))
+            continue;                    /* our own key, sent back by the computer: heard and counted already */
         any = 1;
         if (st == 0xB0u) {               /* all notes off */
             midi_release();
@@ -1416,6 +1478,205 @@ static int midi_run(void)                /* 1: a key went down or up */
     return any;
 }
 
+/* ------------------------------------------------------------ the Connect screen --- */
+/* GLO, twice: a keyboard on the USB port, Bluetooth, the headphones it finds. SELECT moves, PLAY switches. Bluetooth is
+ * off until asked for; the platform leaves it off for one start after a crash with it on, so ask bt_up, not sv.bt. */
+static struct { int sel, beat, ears, pc, next; uint32_t t; } lk;     /* next: to do once the link before is let go */
+enum { NEXT_LOOK = 1, NEXT_KNOWN = 2, NEXT_FOUND = 32 };
+enum { LK_USB, LK_BT, LK_DEV };          /* its lines; from LK_DEV on, the headphones */
+int hue_bt_on(void) { return sv.bt & BT_ON; }
+static int bt_up(void) { return plat_ble_state() != BLE_OFF; }
+static uint32_t lag_set(void) { return sv.lag ? sv.lag * 10u : 200u; }
+static int ears_busy(void)               /* connecting or playing: the first of the known ones */
+{
+    int st = plat_bta_state();
+    return st == PLAT_BTA_PAGING || st == PLAT_BTA_LINKED || st == PLAT_BTA_SETUP || st == PLAT_BTA_STREAMING;
+}
+static int ears_link(void) { return ears_busy() || plat_bta_state() == PLAT_BTA_REFUSED; }   /* (refused: still linked) */
+static void ears_do(int next)
+{
+    lk.next = 0;
+    if (next >= NEXT_FOUND)
+        plat_bta_pick(next - NEXT_FOUND);
+    else if (next >= NEXT_KNOWN)
+        plat_bta_reconnect(next - NEXT_KNOWN);
+    else
+        plat_bta_scan(1);
+}
+static void ears_next(int next)          /* a link cut without a word leaves headphones deaf for 20 s: let go, then go on */
+{
+    if (!ears_link()) {
+        ears_do(next);
+        return;
+    }
+    plat_bta_hangup();
+    lk.next = next;
+    lk.t = ui.now;
+}
+static int same(const char *a, const char *b)
+{
+    while (*a && *a == *b)
+        a++, b++;
+    return *a == *b;
+}
+static int lk_dev(int i, char name[18], int *known)      /* line i of the headphones: its number in its list, or -1 */
+{
+    char u[18];
+    int j, k, n = 0;
+    *known = 1;
+    if (!bt_up() || i < 0)
+        return -1;
+    for (; plat_bta_known(n, name); n++)
+        if (n == i)
+            return n;
+    *known = 0;
+    for (i -= n, j = 0; plat_bta_found(j, name); j++) {
+        for (k = 0; k < n && plat_bta_known(k, u) && !same(name, u); k++)
+            ;
+        if (k == n && !i--)
+            return j;
+    }
+    return -1;
+}
+static int lk_lines(void)
+{
+    char t[18];
+    int n = 0, known;
+    while (n < 16 && lk_dev(n, t, &known) >= 0)
+        n++;
+    return LK_DEV + n;
+}
+static void link_look(void)              /* REC, and by itself when the screen opens */
+{
+    if (!bt_up())
+        say("Bluetooth is off");
+    else if (!ears_busy() && plat_bta_state() != PLAT_BTA_SCANNING) {
+        plat_bta_on(1);
+        ears_next(NEXT_LOOK);
+    }
+}
+static void link_open(void)              /* from the help: what was under it stays there */
+{
+    ui.scr = SC_LINK;
+    lk.sel = 0;
+    if (bt_up())
+        link_look();
+    if (ann_on())
+        ann_say("Connect", 0, ANN_NOW);
+}
+static void link_close(void)
+{
+    if (lk.beat) {
+        eng_stop();
+        lk.beat = 0;
+    }
+    help(0);
+}
+static void bt_set(int on)
+{
+#ifdef PLAT_WEB
+    if (on) {
+        say("Only on a real FM-1");
+        return;
+    }
+#endif
+    sv.bt = on ? sv.bt | BT_ON : 0;
+    dirty();
+    if (on) {
+        plat_ble_enable(1);
+        link_look();
+    } else {
+        lk.next = 0;
+        plat_bta_on(0);
+        plat_ble_enable(0);
+    }
+}
+static void link_play(void)
+{
+    char name[18];
+    int known, i;
+    if (lk.sel == LK_USB) {
+        plat_usb_host(plat_usb_host_state() == USBH_OFF);
+        return;
+    }
+    if (lk.sel == LK_BT) {
+        bt_set(!bt_up());
+        return;
+    }
+    if ((i = lk_dev(lk.sel - LK_DEV, name, &known)) < 0)
+        return;
+    dirty();
+    lk.next = 0;
+    if (known && !i && ears_busy()) {
+        sv.bt &= (uint8_t)~BT_EARS;
+        plat_bta_hangup();
+        return;
+    }
+    sv.bt |= BT_EARS;
+    ears_next(known ? NEXT_KNOWN + i : NEXT_FOUND + i);
+    lk.sel = LK_DEV;                     /* (it becomes the first of the known ones) */
+}
+static void link_forget(void)            /* SEL */
+{
+    char name[18];
+    int known, i = lk_dev(lk.sel - LK_DEV, name, &known);
+    if (i < 0 || !known)
+        return;
+    lk.next = 0;
+    if (!i) {
+        plat_bta_hangup();
+        sv.bt &= (uint8_t)~BT_EARS;
+        dirty();
+    }
+    plat_bta_forget(i);
+    say("Forgotten");
+}
+static void link_turn(int e, int32_t d)
+{
+    if (e == EN_SELECT)
+        lk.sel = clamp(lk.sel + (d > 0 ? 1 : -1), 0, lk_lines() - 1);
+    else if (e == EN_K1 && lk.ears) {
+        sv.lag = (uint8_t)clamp((int32_t)lag_set() / 10 + d, 1, 50);
+        dirty();
+    }
+}
+static void link_run(void)               /* every frame, on every screen */
+{
+    int st = plat_bta_state(), ears = st == PLAT_BTA_STREAMING, pc = plat_ble_connected(), on, i, n;
+    if (pc != lk.pc) {
+        lk.pc = pc;
+        say(pc ? "Computer connected" : "Computer disconnected");
+        if (!pc)
+            midi_release();              /* (it will not say so for the notes it held) */
+    }
+    if (ears != lk.ears) {
+        lk.ears = ears;
+        say(ears ? "Headphones connected" : "Headphones disconnected");
+    }
+    ui.lag = ears && plat_bta_out_device() ? lag_set() : 0u;
+    eng_lag(ui.lag);
+    if (lk.next && (!ears_link() || ui.now - lk.t > 1500u))
+        ears_do(lk.next);
+    if (ui.scr != SC_LINK && st == PLAT_BTA_SCANNING)
+        plat_bta_scan(0);
+    if (ui.scr == SC_LINK && lk.sel >= (n = lk_lines()))
+        lk.sel = n - 1;
+    on = ears && ui.scr == SC_LINK;      /* a beat to set KNOB1 by */
+    if (on == lk.beat)
+        return;
+    lk.beat = on;
+    if (on) {
+        for (i = 0; i < NDRUM; i++)
+            work.drum[i] = 0;
+        work.drum[D_KICK] = BEAT4;
+        work.bpm = 80;
+        faders_off();
+        eng_start(&work, L_DRUM, 0);
+    } else if (ui.scr == SC_LINK) {
+        eng_stop();
+    }
+}
+
 /* all 0: from inside a drawing, so that a note sounds at once. A button is then only remembered and a knob left alone:
  * they change the screen, and the drawing under way would go on with half of each */
 static void input(int all)
@@ -1432,6 +1693,7 @@ static void input(int all)
 #endif
     if (keys)
         ui.big = 0;
+    midi_out(keys);
     played = midi_run();
     keys |= midi_mask();
     for (k = 0; k < NKEYS; k++) {
@@ -1456,8 +1718,15 @@ static void input(int all)
         press_rec();
     else if (hit >> B_HOME & 1u) {
         leave();
+    } else if (ui.scr == SC_LINK) {
+        if (hit >> B_SEL & 1u)
+            link_forget();
+        else if (hit)
+            leave();
     } else if (ui.scr == SC_HELP) {
-        if (hit)
+        if (hit >> B_GLO & 1u)
+            link_open();
+        else if (hit)
             help(0);
     } else if (ui.scr != SC_STEP && (hit & (1u << B_SEQ | 1u << B_ARP))) {
         go_book(ui.at[hit >> B_SEQ & 1u ? 0 : 1]);
@@ -1782,7 +2051,8 @@ static void pic_fall(void)
         float len = (float)t->t[demo.i - 1].len * 2.0f, ms = fm_maxf((float)(t->t[demo.i - 1].len * 30000u / t->bpm), 1.0f);
         for (j = 0; j < demo.i - 1; j++)
             at += (float)t->t[j].len * 2.0f;
-        at += len * (1.0f - fm_clampf((float)(int32_t)(demo.next - ui.now) / ms, 0.0f, 1.0f));
+        at += demo.tail ? len : len * (1.0f - fm_clampf((float)(int32_t)(demo.next - ui.now) / ms, 0.0f, 1.0f));
+        at -= (float)(demo.tail ? (int32_t)(demo.next - ui.now) : (int32_t)ui.lag) * (float)t->bpm / 15000.0f;   /* (as heard) */
     }
     for (i = 0; i < 16; i++)
         cv_rect(i * 15 + 7, 18, 1, 114, RGB(20, 23, 44));
@@ -2300,7 +2570,7 @@ static void draw_help(void)              /* every control, in one look */
     static const char *const H[9][2] = {{"PLAY", "go"}, {"HOME", "back, or the next tab"}, {"REC", "hear it again"}, {"SELECT", "move"},
         {"OCT", "jump: a world, 5 songs, a part"}, {"PRESETS", "change the sound"}, {"SEL", "a song's own sound"},
         {"SAVE", "make this sound its own"}, {"KNOB1-4", "what the screen says"}};
-    int st = plat_usb_host_state(), i, part;
+    int i, part;
     for (part = 0; part < 2; part++) {
         cv_begin(240, part ? 96 : 144, INK);
         if (!part)
@@ -2314,11 +2584,66 @@ static void draw_help(void)              /* every control, in one look */
         }
         if (part) {
             pill(4, 38, 232, 54, RAISED);
-            cv_text(12, 41, &FONT_XS, "Your own keyboard", HUE[4]);
-            cv_text(12, 57, &FONT_XS, "MIDI IN jack: always on", TEXT);
-            i = cv_text(12, 73, &FONT_XS, "USB: ", TEXT);
-            i = cv_text(i, 73, &FONT_XS, st == USBH_CONNECTED ? "connected" : st == USBH_LOOKING ? "on, looking" : "off", st == USBH_CONNECTED ? GOOD_C : MUTED);
-            cv_text(i + 10, 73, &FONT_XS, st == USBH_OFF ? "SELECT right: on" : "SELECT left: off", MUTED);
+            cv_text(12, 41, &FONT_XS, "GLO again: connect", HUE[4]);
+            cv_text(12, 57, &FONT_XS, "a MIDI keyboard, a computer,", TEXT);
+            cv_text(12, 73, &FONT_XS, "Bluetooth headphones", TEXT);
+        }
+        show(part ? 144 : 0);
+    }
+}
+
+static void link_line(int32_t y, int line, const char *name, const char *is, uint16_t c)
+{
+    char t[18];
+    uint32_t i;
+    for (i = 0; name[i] && i < sizeof t - 1u; i++)   /* (a device's name can hold anything) */
+        t[i] = name[i] >= ' ' && name[i] < 127 ? name[i] : '?';
+    t[i] = 0;
+    if (line == lk.sel)
+        pill(4, y, 232, 20, RAISED);
+    cv_text(12, y + 2, &FONT_XS, t, line == lk.sel ? TEXT : MUTED);
+    cv_text(228 - text_w(&FONT_XS, is), y + 2, &FONT_XS, is, c);
+}
+static void draw_link(void)
+{
+    int part, i, known, usb = plat_usb_host_state(), ble = plat_ble_state(), st = plat_bta_state(), n = lk_lines() - LK_DEV;
+    int top = clamp(lk.sel - LK_DEV - 3, 0, n > 4 ? n - 4 : 0), ears = st == PLAT_BTA_STREAMING;
+    char name[18];
+    for (part = 0; part < 2; part++) {
+        cv_begin(240, part ? 96 : 144, INK);
+        if (!part) {
+            cv_text(8, 3, &FONT_B, "Connect", HUE[5]);
+            battery(214, 6);
+            link_line(26, LK_USB, "USB keyboard", usb == USBH_CONNECTED ? "connected" : usb == USBH_LOOKING ? "looking" : "off", usb == USBH_CONNECTED ? GOOD_C : MUTED);
+            link_line(48, LK_BT, "Bluetooth", ble == BLE_OFF ? "off" : ble == BLE_STARTING ? "starting" : ble == BLE_FAILED ? "failed" : plat_ble_connected() ? "computer connected" : "on", plat_ble_connected() ? GOOD_C : MUTED);
+            i = cv_text(12, 74, &FONT_XS, "Headphones", HUE[4]);
+            cv_text(i + 8, 74, &FONT_XS, ble == BLE_OFF ? "need Bluetooth on" : st == PLAT_BTA_SCANNING ? "looking..." : n ? "" : "none found", MUTED);
+        }
+        for (i = top; i < n && i < top + 4; i++) {
+            int32_t y = 94 + (i - top) * 22 + (i - top > 1 ? 8 : 0) - (part ? 144 : 0);
+            int at = lk_dev(i, name, &known), mine = known && !at;
+            if ((i - top > 1) != part || at < 0)
+                continue;
+            link_line(y, LK_DEV + i, name, mine && ears ? "playing" : mine && ears_busy() ? "connecting" : mine && st == PLAT_BTA_FAILED ? "no answer" : mine && st == PLAT_BTA_REFUSED ? "refused" : known ? "known" : "new", mine && ears ? GOOD_C : MUTED);
+        }
+        if (part && ui.msg_until > ui.now) {
+            text_mid(120, 62, &FONT_B, ui.msg, HUE[4]);
+        } else if (part && ears) {
+            char t[8];
+            int32_t x;
+            if ((eng_pos() & 1023) < 384)
+                disc(24.0f, 72.0f, 12.0f, HUE[4]);
+            else
+                disc(24.0f, 72.0f, 6.0f, RAISED);
+            put_int(t, (int)lag_set());
+            cv_text(46, 55, &FONT_XS, "Turn KNOB1 until the dot", TEXT);
+            x = cv_text(46, 71, &FONT_XS, "is on the beat: ", TEXT);
+            x = cv_text(x, 71, &FONT_XS, t, HUE[4]);
+            cv_text(x, 71, &FONT_XS, " ms late", HUE[4]);
+        } else if (part) {
+            i = lk.sel >= LK_DEV ? lk_dev(lk.sel - LK_DEV, name, &known) : -1;
+            text_mid(120, 55, &FONT_XS, lk.sel == LK_USB ? "PLAY on / off. Needs a powered hub" : lk.sel == LK_BT ? "PLAY on / off. MIDI name: FM-1" : i >= 0 && known ? "PLAY connect    SEL forget" : "PLAY connect", TEXT);
+            text_mid(120, 73, &FONT_XS, "REC look again    HOME back", MUTED);
         }
         show(part ? 144 : 0);
     }
@@ -2404,6 +2729,10 @@ void app_ui_init(void)
     ui.now = plat_ms();
     show_reset(INK);
     go_map();
+    if (bt_up() && (sv.bt & BT_EARS)) {
+        plat_bta_on(1);
+        plat_bta_reconnect(0);
+    }
 }
 
 static volatile int go_to = -1;          /* the web page asks for a lesson */
@@ -2439,6 +2768,7 @@ void app_frame(void)
         go_to = -1;
     }
     input(1);
+    link_run();
     if (ui.scr == SC_STEP)
         step_run();                      /* (it may end the lesson: ask again below) */
     if (ui.scr == SC_BOOK)
@@ -2453,6 +2783,8 @@ void app_frame(void)
         draw_book();
     else if (ui.scr == SC_HELP)
         draw_help();
+    else if (ui.scr == SC_LINK)
+        draw_link();
     else if (ui.scr == SC_STEP)
         draw_step();
     else
@@ -2541,6 +2873,10 @@ int app_expect(const char *what, int *got)
         *got = tune_sound();
     else if (!strcmp(what, "mysound"))
         *got = sv.sound;
+    else if (!strcmp(what, "lag"))       /* ms the picture waits for the headphones */
+        *got = (int)ui.lag;
+    else if (!strcmp(what, "line"))      /* the Connect screen's */
+        *got = lk.sel;
     else if (!strcmp(what, "screen"))
         *got = ui.scr;
     else if (!strcmp(what, "lesson"))

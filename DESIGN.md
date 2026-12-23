@@ -60,6 +60,6 @@ messages when it changes. Saved objects go to localStorage under `hue1-emu-store
 
 ## Safety for the device build
 
-- No Bluetooth or WiFi code. Updates go through fm1-base's own loader, unmodified.
+- No WiFi code. Bluetooth is off until the player turns it on, and stays off for one start after a crash. Updates go through fm1-base's own loader, unmodified.
 - Saves accept both flash chips (Puya `856014`, UC25HQ80 `B36014`). fm1-base refuses to write to any other part.
 - Package identity `FM-1_36` + version, free in The Firmware Hub's own checker on 2026-12-22 (`FM-1_17` was in another firmware's range).

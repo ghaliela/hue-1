@@ -4,9 +4,14 @@ junk 1
 reboot
 wait 1500
 tap GLO
-turn SELECT 1
+tap GLO
+tap PLAY
 usbh plug Keys
 wait 400
+turn SELECT 1
+tap PLAY
+bta add Buds
+bta add Box
 monkey 1 60000
 flash_fail 1
 usbh unplug
@@ -16,9 +21,12 @@ junk 2
 reboot
 wait 1500
 tap GLO
-turn SELECT 1
+tap GLO
+tap PLAY
 usbh plug Keys
 wait 400
+turn SELECT 1
+tap PLAY
 monkey 2 60000
 flash_fail 1
 usbh unplug
@@ -28,9 +36,12 @@ junk 3
 reboot
 wait 1500
 tap GLO
-turn SELECT 1
+tap GLO
+tap PLAY
 usbh plug Keys
 wait 400
+turn SELECT 1
+tap PLAY
 monkey 3 60000
 flash_fail 1
 usbh unplug
@@ -40,9 +51,12 @@ junk 4
 reboot
 wait 1500
 tap GLO
-turn SELECT 1
+tap GLO
+tap PLAY
 usbh plug Keys
 wait 400
+turn SELECT 1
+tap PLAY
 monkey 4 60000
 flash_fail 1
 usbh unplug
@@ -52,9 +66,12 @@ junk 5
 reboot
 wait 1500
 tap GLO
-turn SELECT 1
+tap GLO
+tap PLAY
 usbh plug Keys
 wait 400
+turn SELECT 1
+tap PLAY
 monkey 5 60000
 flash_fail 1
 usbh unplug
@@ -64,9 +81,12 @@ junk 6
 reboot
 wait 1500
 tap GLO
-turn SELECT 1
+tap GLO
+tap PLAY
 usbh plug Keys
 wait 400
+turn SELECT 1
+tap PLAY
 monkey 6 60000
 flash_fail 1
 usbh unplug

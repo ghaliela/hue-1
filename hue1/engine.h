@@ -42,7 +42,8 @@ void eng_stop(void);
 void eng_layers(uint32_t layers);
 extern volatile float eng_drums;         /* the loop's drums, 0..1 and over: the mixing desk's fader */
 int eng_running(void);
-int32_t eng_pos(void);                   /* 256ths of a step since step 0; negative in the count-in */
+int32_t eng_pos(void);                   /* 256ths of a step since step 0; negative in the count-in; as heard (eng_lag) */
+void eng_lag(uint32_t ms);               /* Bluetooth headphones play this late: eng_pos and eng_level wait for them */
 void eng_render(int32_t *lr, uint32_t n, float gain);
 void eng_kill(void);                     /* silence now (the flash is about to be rewritten) */
 int triad_note(int degree, int voice);   /* 0..2 of the triad on white note degree, semitones over C */

@@ -1,0 +1,181 @@
+# The Connect screen (GLO twice): USB keyboard, Bluetooth MIDI both ways, headphones and their lateness.
+wait 1500
+expect ble 0
+tap GLO
+expect screen 4
+tap GLO
+expect screen 5
+tap HOME
+expect screen 0
+# nothing goes out over Bluetooth while it is off
+bta add Buds
+bta add Box
+tap GLO
+tap GLO
+shot link_off.png
+turn SELECT 1
+expect line 1
+turn SELECT 3
+expect line 1
+tap PLAY
+wait 2500
+expect ble 2
+shot link_on.png
+# a computer: our keys go to it, its notes play, a note it sends straight back is not counted twice
+ble connect
+wait 100
+tap HOME
+out
+key 7 down
+wait 60
+expect_out BLE 90 3c 64
+key 7 up
+wait 60
+expect_out BLE 80 3c 00
+goto 36
+wait 60
+tap OCT+
+key 11 down
+midi BLE 90 40 64
+wait 60
+expect done 1
+expect miss 0
+key 11 up
+midi BLE 80 40 00
+wait 400
+midi BLE 90 40 64
+wait 60
+expect done 2
+# an echo that comes back after a short tap, or beside a held chord, is not a second try either
+goto 16
+wait 60
+tap PLAY
+wait 60
+key 7 down
+wait 60
+key 7 up
+wait 30
+midi BLE 90 3c 64
+midi BLE 80 3c 00
+key 7 down
+key 11 down
+key 14 down
+midi BLE 90 3c 64
+midi BLE 90 40 64
+midi BLE 90 43 64
+wait 60
+expect done 1
+expect good 1
+expect miss 0
+key 7 up
+key 11 up
+key 14 up
+goto 36
+wait 400
+tap OCT+
+midi BLE 90 40 64
+midi BLE 80 40 00
+wait 30
+midi BLE 90 40 64
+midi BLE 80 40 00
+wait 30
+expect done 2
+# it goes away with a note held: nothing stuck
+ble disconnect
+wait 100
+midi BLE 90 41 64
+wait 60
+expect done 3
+# headphones: the picture waits for them, KNOB1 sets how long
+expect lag 0
+tap GLO
+tap GLO
+wait 1500
+turn SELECT 2
+expect line 2
+tap PLAY
+wait 600
+expect bta 7
+expect bta_known 1
+expect lag 200
+shot link_ears.png
+turn K1 3
+wait 60
+expect lag 230
+wait 2500
+tap HOME
+wait 60
+expect screen 1
+# a lesson in time still counts with late sound, and a listened tune ends
+finish 5
+finish 36
+expect stars36 3
+finish 99
+# off and on again: Bluetooth, the headphones and their lateness are remembered
+wait 2500
+reboot
+wait 3500
+expect ble 2
+expect bta 7
+expect lag 230
+# from one pair to another: the first is let go, then the second connects; and back
+tap HOME
+tap HOME
+tap GLO
+tap GLO
+wait 1500
+turn SELECT 2
+expect line 2
+tap PLAY
+wait 60
+tap REC
+wait 1500
+turn SELECT 1
+expect line 3
+tap PLAY
+wait 600
+expect line 2
+expect bta 7
+expect bta_known 2
+turn SELECT 1
+tap PLAY
+wait 600
+expect bta 7
+tap SEL
+wait 60
+expect bta_known 1
+wait 1500
+turn SELECT 5
+tap SEL
+wait 100
+expect bta_known 1
+turn SELECT -9
+turn SELECT 2
+tap PLAY
+wait 600
+expect bta 7
+tap HOME
+wait 1500
+# they leave: the picture is on time again
+bta drop Box
+wait 100
+expect lag 0
+# forget them, switch it all off
+tap GLO
+tap GLO
+wait 1500
+turn SELECT 2
+expect line 2
+tap SEL
+wait 60
+expect bta_known 0
+turn SELECT -5
+turn SELECT 1
+tap PLAY
+wait 60
+expect ble 0
+expect bta 0
+wait 2500
+reboot
+wait 1500
+expect ble 0

@@ -43,6 +43,7 @@ static void show(uint32_t y0)
                 shown[(y0 + y + b) * 240u + x] = t[n++] = cv_px[(y + b) * 240u + x];
         lcd_blit(lo, y0 + y, hi - lo, h, t);         /* (it waits for the band before: the other buffer) */
         turn_b++;
+        plat_yield();                    /* Bluetooth's notes and packets go on while we draw */
         input_in_draw();
     }
 }

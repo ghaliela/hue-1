@@ -33,7 +33,7 @@ as techno, *Für Elise* as trap, *Mountain King* as drum & bass, and *Night Bus*
 
 ## Install
 
-This page describes 0.3.2, which is being tried on a real FM-1 before its release. The released version is 0.2.1: it has
+This page describes 0.4.0, a test version. 0.3.2, without Bluetooth, is being tried on a real FM-1 before its release. The released version is 0.2.1: it has
 the same lessons, songs and mixes, but no presets, MIDI keyboard, tabs, help or battery level, and SEQ and ARP open the songs and mixes.
 
 > **Known problem in 0.2.1:** changing screens with a button can crash it, at random. It shows a red screen and restarts by itself. Fixed in 0.3.2.
@@ -65,7 +65,7 @@ The rest is there when you want it:
 | SEL | back to the song's own sound |
 | SAVE | make the sound you hear the song's own |
 | KNOB1 to KNOB4 | whatever the screen labels them |
-| GLO | the list of controls. Any button with no job on a screen shows it too |
+| GLO | the list of controls. Any button with no job on a screen shows it too. GLO again: the Connect screen |
 
 SEQ and ARP are shortcuts to Songs and Mixes. The battery is at the top of the three lists and of the GLO screen: one to three
 bars, red when nearly empty, a bolt on USB power.
@@ -76,8 +76,18 @@ Connect a MIDI keyboard and every lesson and song works from it. The screen then
 the right note counts in any octave.
 
 - **MIDI IN jack** (3.5 mm): always on. Plug it in and play.
-- **USB keyboard:** press GLO, then turn SELECT to the right. The FM-1's USB port gives no power, so the keyboard needs a
+- **USB keyboard:** press GLO twice, then PLAY on *USB keyboard*. The FM-1's USB port gives no power, so the keyboard needs a
   powered USB hub or adapter. While this is on, the FM-1 doesn't talk to a computer. Switching it off and on again undoes it.
+
+## Bluetooth
+
+Not tried on a real FM-1 yet. It is off until you turn it on: press GLO twice, SELECT *Bluetooth*, PLAY.
+
+- **A computer (MIDI):** it finds the FM-1 under the name "FM-1". On a Mac: Audio MIDI Setup, Window, Show MIDI Studio, the
+  Bluetooth button, Connect. Notes from the computer play HUE-1 and its lessons, and the FM-1's keys play the computer.
+- **Headphones or a speaker:** put them in pairing mode, press REC to look, SELECT them, PLAY. The FM-1's own sound goes silent.
+  Every Bluetooth headphone plays late (0.1 to 0.35 s), so this is for listening. For playing, use a cable. While they
+  play, the Connect screen has a beat: turn KNOB1 until the dot is on it, and the picture and the scoring wait for the sound.
 
 ## Add your own songs
 
@@ -111,6 +121,7 @@ Set up [fm1-base](https://github.com/charlesvestal/fm1-base)'s tools as its READ
 | Command | Result |
 | --- | --- |
 | `./test.sh` | builds the simulator, plays every lesson, song and mix through, then presses everything at random over damaged saves |
+| `./stress.sh 60 FILE.fwsc` | looks for crashes: random hands with memory checks, then the real file in the strict emulator (`FM1_EMU`: the path of fm1-emu's `fm1-live`) |
 | `./web/build.sh` | the page, in `dist/` (needs Docker, for Emscripten) |
 | `./release.sh 0.2.1` | the firmware, `hue1/build/hue1-0.2.1.fwsc` |
 | `python3 songs/make.py` | `hue1/songs.h` from `songs/songs.txt` |

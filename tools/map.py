@@ -56,6 +56,6 @@ dr.line([(X * Z - 4 * Z, yr * Z), ((X - 22) * Z, yr * Z), ((X - 22) * Z, yl * Z)
 y = 96 + 3 * RH; screen("help", X, y)
 text(X + SZ + GAP, y + 2, "Anywhere", 21, TEXT)
 for i, (a, b) in enumerate([("HOME", "in a lesson, song or mix: back to its list"), ("OCT - / OCT +", "in a lesson, song or mix: a part back, a part on"), ("REC", "hear it again; in a list: hear it before you pick it"),
-        ("PRESETS", "another sound. SEL: the song's own. SAVE: make this one its own"), ("GLO", "this list of controls. So does any button with no job on that screen")]):
+        ("PRESETS", "another sound. SEL: the song's own. SAVE: make this one its own"), ("GLO", "this list. Again: Connect (USB keyboard, Bluetooth, headphones)")]):
     text(X + SZ + GAP, y + 38 + i * 28, a, 17, HOME if i == 0 else TEXT); text(X + SZ + GAP + 150, y + 38 + i * 28, b, 17, MUTED)
 im.quantize(200, dither=Image.Dither.NONE).save(root / "docs/map.png", optimize=True); print(im.size)

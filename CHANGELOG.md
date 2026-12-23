@@ -2,6 +2,14 @@
 
 Each version is a tag and a [release](https://github.com/ghaliela/hue-1/releases) with its own firmware file. Old ones stay available.
 
+## 0.4.0 (test version, not released: Bluetooth has not been tried on a real FM-1 with HUE-1)
+
+- **A Connect screen**: press GLO twice. The USB keyboard switch moved there from the help screen.
+- **Bluetooth MIDI with a computer**, both ways: its notes play HUE-1, and the FM-1's keys play it. The keys go out over the USB cable too.
+- **Bluetooth headphones and speakers**, for listening. They play late; the picture and the timing of the lessons wait for them.
+- Bluetooth is off until you turn it on.
+- `./stress.sh` looks for crashes, and `./release.sh` builds nothing if a test fails.
+
 ## 0.3.2 (not released yet: being tried on a real FM-1)
 
 - **Simpler controls.** Lessons, Songs and Mixes are three tabs, and HOME steps through them. OCT jumps to another part of

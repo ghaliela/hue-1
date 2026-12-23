@@ -231,6 +231,10 @@ static volatile uint32_t sq_layers;
 volatile float eng_drums = 1.0f;
 static volatile int32_t sq_pos;
 static volatile uint8_t sq_on;
+#define WAS 128u                         /* the last 0.74 s, a block each: what late headphones are playing now */
+static volatile int32_t was_pos[WAS];
+static float was_level[WAS];
+static volatile uint32_t was_w, lag_n;
 
 static uint32_t step_len(uint32_t bpm) { return (uint32_t)(SR * 15.0f) / (bpm < 40u ? 40u : bpm); }
 
@@ -295,6 +299,11 @@ void eng_start(const loop_t *l, uint32_t layers, int count_in_bars)
     sq_pos = -count_in_bars * 16 * 256;
     sq_on = 1;
     push(EV_START, count_in_bars, 0, 0, 0.0f);
+    {   /* the loop before is forgotten: this one is at its start until it is heard */
+        uint32_t i;
+        for (i = 0; i < WAS; i++)
+            was_pos[i] = -count_in_bars * 16 * 256;
+    }
 }
 void eng_stop(void)
 {
@@ -303,7 +312,12 @@ void eng_stop(void)
 }
 void eng_layers(uint32_t layers) { sq_layers = layers; }
 int eng_running(void) { return sq_on; }
-int32_t eng_pos(void) { return sq_pos; }
+int32_t eng_pos(void) { return lag_n ? was_pos[(was_w - 1u - lag_n) % WAS] : sq_pos; }
+void eng_lag(uint32_t ms)
+{
+    uint32_t n = ms * 441u / (APP_BLOCK_MAX * 10u);
+    lag_n = n < WAS - 2u ? n : WAS - 2u;
+}
 
 /* ----------------------------------------------------------------- render --- */
 static void events(void)
@@ -385,7 +399,10 @@ void eng_render(int32_t *lr, uint32_t n, float gain)
         lr[2u * i + 1u] = (int32_t)((x + eb * 0.55f) * 0.72f * g_now);
     }
     level += (peak - level) * (peak > level ? 0.6f : 0.12f);
-    eng_level = level;
+    was_pos[was_w % WAS] = sq_pos;
+    was_level[was_w % WAS] = level;
+    was_w++;
+    eng_level = was_level[(was_w - 1u - lag_n) % WAS];
 }
 
 void eng_kill(void)

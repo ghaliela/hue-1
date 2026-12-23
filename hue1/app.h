@@ -9,8 +9,10 @@
 #define APP_BLOCK 256u
 #define APP_TOUCH                        /* velocity from the keys: soft and loud are lessons */
 
-enum { OBJ_SAVE, OBJ_PANEL, OBJ_NOBJ };
-#define APP_STORE_MAP {0xFC000u, 0xDC000u}
+enum { OBJ_SAVE, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };   /* OBJ_BLE: the radio's address, the computers and headphones it knows */
+#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u}
+int hue_bt_on(void);
+#define APP_BLE_AT_BOOT hue_bt_on()      /* Bluetooth at power-on: only if the player left it on */
 
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);
