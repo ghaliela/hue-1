@@ -17,7 +17,7 @@ playing.
 **32 lessons in 8 worlds.** Sound, Beat, Notes, Songs, Chords, Jam, Synth, Track. The last one ends with a loop of your
 own. Each takes a minute or two and gives up to three stars. Nothing is locked, and a wrong note never ends a lesson.
 
-**31 songs to learn** (press SEQ). Listen, play it with the tune waiting for you, then slowly in time, then at full speed.
+**31 songs to learn.** Each starts with a sound that suits it. Listen, play it with the tune waiting for you, then slowly in time, then at full speed.
 
 | Level | Songs |
 | --- | --- |
@@ -25,30 +25,56 @@ own. Each takes a minute or two and gives up to three stars. Nothing is locked, 
 | Medium | Minuet in G, Night Music, Can-Can, Greensleeves, Korobeiniki, Bella ciao |
 | Hard | Mountain King, The Entertainer, Für Elise |
 
-**8 full mixes to build** (press ARP). Copy the drums, copy the bass, play the chords, play the tune, then balance the
+**8 full mixes to build.** Copy the drums, copy the bass, play the chords, play the tune, then balance the
 four with the knobs: *Ode to Joy* as house, *Largo* as lo-fi, *Sakura* as chill, *Swan Lake* as boom bap, *Korobeiniki*
 as techno, *Für Elise* as trap, *Mountain King* as drum & bass, and *Night Bus*, an original eurodance tune.
 
-![42 screens of the firmware](docs/screens.png)
+![48 screens of the firmware](docs/screens.png)
 
 ## Install
+
+This page describes 0.3.0, which is being tried on a real FM-1 before its release. The released version is 0.2.1: it has
+the same lessons, songs and mixes, but no presets, MIDI keyboard, tabs or help, and SEQ and ARP open the songs and mixes.
 
 Download `hue1-0.2.1.fwsc` from the [releases](https://github.com/ghaliela/hue-1/releases) and follow
 [INSTALL.md](INSTALL.md). What changed in each version is in [CHANGELOG.md](CHANGELOG.md). The guide covers the backup, the install and the way back to the original firmware.
 
 HUE-1 replaces the firmware on the FM-1 and doesn't read other firmwares' projects or sounds.
 
-## Controls
+## The map
+
+[![Every path through HUE-1: HOME steps from Lessons to Songs to Mixes; PLAY goes into one and through its parts to the stars; HOME goes back](docs/map.png)](docs/map.png)
+
+Three controls do nearly everything:
+
+| Control | What it does, on every screen |
+| --- | --- |
+| **SELECT** | move |
+| **PLAY** | go |
+| **HOME** | back. On a list, the next tab: Lessons, Songs, Mixes |
+
+The rest is there when you want it:
 
 | Control | What it does |
 | --- | --- |
-| PLAY | go, next, again |
-| HOME | back |
-| REC | hear it again; in the lists, hear a song or mix before you pick it |
-| SELECT | move through the map or a list |
-| OCT− / OCT+ | a world, or five songs, at a time |
-| SEQ / ARP | the songs / the mixes |
+| REC | hear it again. In a list, hear a song or mix before you pick it |
+| OCT− / OCT+ | jump: a world on the lesson map, five songs in a list, a part inside a lesson, song or mix |
+| PRESETS | change the sound: 16 of them, from piano to brass |
+| SEL | back to the song's own sound |
+| SAVE | make the sound you hear the song's own |
 | KNOB1 to KNOB4 | whatever the screen labels them |
+| GLO | the list of controls. Any button with no job on a screen shows it too |
+
+SEQ and ARP are shortcuts to Songs and Mixes.
+
+## Play on a full-size keyboard
+
+Connect a MIDI keyboard and every lesson and song works from it. The screen then shows a piano with the next key lit, and
+the right note counts in any octave.
+
+- **MIDI IN jack** (3.5 mm): always on. Plug it in and play.
+- **USB keyboard:** press GLO, then turn SELECT to the right. The FM-1's USB port gives no power, so the keyboard needs a
+  powered USB hub or adapter. While this is on, the FM-1 doesn't talk to a computer. Switching it off and on again undoes it.
 
 ## Add your own songs
 

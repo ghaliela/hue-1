@@ -14,3 +14,4 @@ lcd_slow_newer = true          # the newer FM-1s (UC25HQ80 flash): 12 MHz, for p
 repo = "https://github.com/ghaliela/hue-1"
 install = "https://github.com/ghaliela/hue-1/releases"
 screenshot = "docs/screen.png"
+usb_host = true                # a USB MIDI keyboard on the USB port, when the player turns it on (help screen); boot is always a device

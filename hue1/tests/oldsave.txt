@@ -14,3 +14,16 @@ reboot
 wait 1500
 expect stars2 3
 expect stars33 3
+# and one from 0.2: the songs' stars stay, their sounds are their own
+tap HOME
+turn PRESET 1
+tap SAVE
+wait 200
+oldsave 1
+reboot
+wait 1500
+expect stars2 3
+expect stars33 3
+tap SEQ
+turn SELECT 1
+expect sound 1

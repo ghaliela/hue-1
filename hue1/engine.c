@@ -16,8 +16,18 @@ const patch_t PATCH[NPATCH] = {
     [P_PLUCK] = {3.0f, 2.0f, 0.06f, 0.00f, 0.002f, 0.4f, 0.00f, 0.15f, 1.1f},
     [P_FLUTE] = {1.0f, 0.25f, 0.5f, 1.00f, 0.060f, 0.3f, 0.90f, 0.12f, 0.9f},
     [P_PAD]   = {2.0f, 0.5f, 0.80f, 0.60f, 0.080f, 0.8f, 0.60f, 0.45f, 0.42f},
+    [P_PIANO]    = {1.0f, 2.1f, 0.28f, 0.16f, 0.002f, 2.4f, 0.00f, 0.20f, 1.1f},
+    [P_HARPSI]   = {3.0f, 2.6f, 0.90f, 0.30f, 0.001f, 1.3f, 0.00f, 0.10f, 0.7f},
+    [P_MARIMBA]  = {4.0f, 1.3f, 0.04f, 0.00f, 0.002f, 0.45f, 0.00f, 0.25f, 1.3f},
+    [P_BOX]      = {5.0f, 1.0f, 0.30f, 0.05f, 0.001f, 1.8f, 0.00f, 1.10f, 0.9f},
+    [P_STRINGS]  = {1.0f, 1.5f, 1.00f, 0.85f, 0.110f, 0.6f, 0.85f, 0.40f, 0.6f},
+    [P_BRASS]    = {1.0f, 3.2f, 0.35f, 0.65f, 0.035f, 0.4f, 0.80f, 0.14f, 0.65f},
+    [P_CLARINET] = {2.0f, 1.6f, 0.40f, 0.85f, 0.030f, 0.4f, 0.88f, 0.12f, 0.7f},
+    [P_GUITAR]   = {1.0f, 3.0f, 0.10f, 0.12f, 0.002f, 1.3f, 0.00f, 0.18f, 1.1f},
+    [P_LEAD]     = {1.0f, 4.2f, 0.60f, 0.70f, 0.004f, 0.4f, 0.75f, 0.10f, 0.55f},
 };
-const char *const PATCH_NAME[NPATCH] = {"Keys", "Bell", "Organ", "Bass", "Pluck", "Flute", "Pad"};
+const char *const PATCH_NAME[NPATCH] = {"Keys", "Bell", "Organ", "Bass", "Pluck", "Flute", "Pad",
+                                       "Piano", "Harpsichord", "Marimba", "Music box", "Strings", "Brass", "Clarinet", "Guitar", "Lead"};
 
 patch_t eng_patch[NCH];
 int16_t eng_scope[SCOPE_N];
@@ -131,6 +141,8 @@ static void voice_run(voice_t *x, float *out, uint32_t n)
     while (n) {
         uint32_t c = n < CHUNK ? n : CHUNK, i;
         float e0 = x->env, e1, de, idx = p->index * (p->isus + (1.0f - p->isus) * x->menv);
+        if (ci > 136000000u)             /* over E6 the shaking eases off, or its overtones fold back (a full keyboard goes there) */
+            idx *= 136000000.0f / (float)ci;
         uint32_t k = (uint32_t)(idx * 20861.0f);   /* 2^32 / 2pi / 32767: the product wraps as a phase does */
         if (x->st == ST_ATT) {
             e1 = e0 + x->ainc;

@@ -1,0 +1,99 @@
+# HOME walks the tabs, OCT jumps, PRESETS, the favourite sound, the help, and a MIDI keyboard.
+wait 1500
+expect screen 0
+tap HOME
+expect screen 3
+expect lesson 32
+tap HOME
+expect lesson 96
+tap HOME
+expect screen 0
+# a song: OCT+ jumps a part, HOME goes back to its list
+tap SEQ
+turn SELECT 4
+expect lesson 36
+expect sound 11
+tap PLAY
+expect step 0
+tap OCT+
+expect step 1
+tap OCT+
+tap OCT+
+expect step 3
+tap OCT-
+expect step 2
+tap HOME
+expect screen 3
+expect lesson 36
+# PRESETS changes it, SEL brings the song's own back, SAVE makes it the song's own
+turn PRESET 1
+expect sound 12
+tap SEL
+expect sound 11
+turn PRESET 1
+tap SAVE
+wait 300
+turn PRESET 1
+tap SEL
+expect sound 12
+reboot
+wait 1500
+tap SEQ
+turn SELECT 4
+expect sound 12
+turn SELECT 1
+turn SELECT -1
+expect sound 12
+# a button without a job shows the controls; the step under it starts again
+tap PLAY
+tap OCT+
+tap FX
+expect screen 4
+tap HOME
+expect screen 1
+expect step 1
+# a MIDI keyboard: the right note counts in any octave (Ode to Joy: E E F)
+midi TRS 90 40 64
+wait 30
+midi TRS 80 40 00
+wait 30
+expect done 1
+midi TRS 90 58 64
+midi TRS 90 58 00
+wait 30
+expect done 2
+midi TRS 90 40 64
+wait 30
+midi TRS 90 40 00
+wait 30
+expect done 2
+expect miss 1
+midi TRS 90 29 50
+wait 30
+expect done 3
+midi TRS 80 29 00
+wait 60
+# the drum channel is not a keyboard
+midi TRS 99 43 64
+wait 30
+expect done 3
+# its white keys from C3 are the 16 steps
+goto 6
+wait 60
+tap PLAY
+wait 60
+midi TRS 90 30 64
+midi TRS 80 30 00
+wait 60
+expect row 1
+# a chord from it, an octave down
+goto 16
+wait 100
+tap PLAY
+wait 60
+midi TRS 90 30 64
+midi TRS 90 34 64
+midi TRS 90 37 64
+wait 60
+expect done 1
+expect miss 0

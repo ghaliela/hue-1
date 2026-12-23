@@ -99,7 +99,7 @@ static const step_t L2[] = {
 };
 static const step_t L3[] = {
     {S_SAY, V_SHAPES, 0, 0, "Flute, bell, bass: same note, different outline. That is a sound's character.", 0, &T_LONE},
-    {S_FREE, V_SHAPES, 8, 0, "Turn KNOB1 to change the outline, and play. Find one you like.", 0, 0},
+    {S_FREE, V_SHAPES, 8, 0, "Turn PRESETS to change the outline, and play. Find one you like.", 0, 0},
     {S_SAY, V_WAVE, 0, 0, "High or low. Loud or soft. Which outline. Every sound is those three.", 0, &T_CLIMB},
 };
 /* ------------------------------------------------------------- 1 Beat --- */

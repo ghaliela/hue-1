@@ -32,34 +32,34 @@ static const tnote_t SONG_28[] = {{57, 1}, {59, 1}, {60, 1}, {62, 1}, {64, 1}, {
 static const tnote_t SONG_29[] = {{0, 14}, {62, 1}, {63, 1}, {64, 1}, {72, 2}, {64, 1}, {72, 2}, {64, 1}, {72, 6}, {72, 1}, {74, 1}, {75, 1}, {76, 1}, {72, 1}, {74, 1}, {76, 2}, {71, 1}, {74, 2}, {72, 6}, {62, 1}, {63, 1}, {64, 1}, {72, 2}, {64, 1}, {72, 2}, {64, 1}, {72, 7}, {69, 1}, {67, 1}, {66, 1}, {69, 1}, {72, 1}, {76, 2}, {74, 1}, {72, 1}, {69, 1}, {74, 6}, {62, 1}, {63, 1}, {64, 1}, {72, 2}, {64, 1}, {72, 2}, {64, 1}, {72, 6}, {72, 1}, {74, 1}, {75, 1}, {76, 1}, {72, 1}, {74, 1}, {76, 2}, {71, 1}, {74, 2}, {72, 6}, {72, 1}, {74, 1}, {76, 1}, {72, 1}, {74, 1}, {76, 2}, {72, 1}, {74, 1}, {72, 1}, {76, 1}, {72, 1}, {74, 1}, {76, 2}, {72, 1}, {74, 1}, {72, 1}, {76, 1}, {72, 1}, {74, 1}, {76, 2}, {71, 1}, {74, 2}, {72, 8}};
 static const tnote_t SONG_30[] = {{0, 4}, {76, 1}, {75, 1}, {76, 1}, {75, 1}, {76, 1}, {71, 1}, {74, 1}, {72, 1}, {69, 2}, {0, 1}, {60, 1}, {64, 1}, {69, 1}, {71, 2}, {0, 1}, {64, 1}, {68, 1}, {71, 1}, {72, 2}, {0, 1}, {64, 1}, {76, 1}, {75, 1}, {76, 1}, {75, 1}, {76, 1}, {71, 1}, {74, 1}, {72, 1}, {69, 2}, {0, 1}, {60, 1}, {64, 1}, {69, 1}, {71, 2}, {0, 1}, {64, 1}, {72, 1}, {71, 1}, {69, 2}, {0, 1}, {71, 1}, {72, 1}, {74, 1}, {76, 3}, {67, 1}, {77, 1}, {76, 1}, {74, 3}, {65, 1}, {76, 1}, {74, 1}, {72, 3}, {64, 1}, {74, 1}, {72, 1}, {71, 2}, {0, 1}, {64, 1}, {76, 1}, {75, 1}, {76, 1}, {75, 1}, {76, 1}, {71, 1}, {74, 1}, {72, 1}, {69, 2}, {0, 1}, {60, 1}, {64, 1}, {69, 1}, {71, 2}, {0, 1}, {64, 1}, {68, 1}, {71, 1}, {72, 2}, {0, 1}, {64, 1}, {76, 1}, {75, 1}, {76, 1}, {75, 1}, {76, 1}, {71, 1}, {74, 1}, {72, 1}, {69, 2}, {0, 1}, {60, 1}, {64, 1}, {69, 1}, {71, 2}, {0, 1}, {64, 1}, {72, 1}, {71, 1}, {69, 6}};
 #define SONG_ROWS \
-    {"Mary's lamb", "American nursery song, 1830", {26, 100, SONG_0}, 1, 1}, \
-    {"Frere Jacques", "French nursery round, 1700s", {32, 110, SONG_1}, 1, 1}, \
-    {"Au clair de la lune", "French folk song, 1700s", {44, 104, SONG_2}, 1, 1}, \
-    {"Twinkle twinkle", "French tune, 1761", {42, 104, SONG_3}, 1, 1}, \
-    {"Ode to Joy", "Beethoven, 1824", {62, 112, SONG_4}, 1, 1}, \
-    {"Jingle Bells", "Pierpont, 1857", {51, 112, SONG_5}, 1, 1}, \
-    {"Happy Birthday", "Patty and Mildred Hill, 1893", {26, 100, SONG_6}, 0, 1}, \
-    {"When the Saints", "American gospel, 1800s", {37, 130, SONG_7}, 1, 1}, \
-    {"Amazing Grace", "American hymn, 1835", {33, 84, SONG_8}, 0, 1}, \
-    {"Silent Night", "Gruber, 1818", {46, 90, SONG_9}, 0, 1}, \
-    {"Auld Lang Syne", "Scottish tune, 1799", {57, 100, SONG_10}, 1, 1}, \
-    {"Aura Lee", "Poulton, 1861", {24, 96, SONG_11}, 1, 1}, \
-    {"Brahms' Lullaby", "Brahms, 1868", {51, 84, SONG_12}, 0, 1}, \
-    {"Canon", "Pachelbel, about 1690", {49, 80, SONG_13}, 1, 1}, \
-    {"Largo, New World", "Dvorak, 1893", {45, 76, SONG_14}, 1, 1}, \
-    {"Morning Mood", "Grieg, 1875", {24, 170, SONG_15}, 0, 1}, \
-    {"Spring", "Vivaldi, 1725", {50, 170, SONG_16}, 2, 1}, \
-    {"William Tell", "Rossini, 1829", {42, 200, SONG_17}, 1, 1}, \
-    {"Swan Lake", "Tchaikovsky, 1876", {35, 84, SONG_18}, 1, 1}, \
-    {"Scarborough Fair", "English folk song, 1600s", {37, 120, SONG_19}, 0, 1}, \
-    {"Sakura", "Japanese folk song, 1800s", {50, 84, SONG_20}, 1, 1}, \
-    {"Carol of the Bells", "Leontovych, 1916", {45, 180, SONG_21}, 0, 1}, \
-    {"Minuet in G", "Petzold, about 1725", {64, 120, SONG_22}, 0, 2}, \
-    {"Night Music", "Mozart, 1787", {49, 126, SONG_23}, 1, 2}, \
-    {"Can-Can", "Offenbach, 1858", {47, 140, SONG_24}, 1, 2}, \
-    {"Greensleeves", "English tune, 1580", {71, 180, SONG_25}, 0, 2}, \
-    {"Korobeiniki", "Russian folk song, 1861", {38, 140, SONG_26}, 1, 2}, \
-    {"Bella ciao", "Italian folk song, 1900s", {45, 130, SONG_27}, 1, 2}, \
-    {"Mountain King", "Grieg, 1875", {78, 130, SONG_28}, 1, 3}, \
-    {"The Entertainer", "Joplin, 1902", {78, 150, SONG_29}, 2, 3}, \
-    {"Fur Elise", "Beethoven, 1810", {100, 140, SONG_30}, 0, 3},
+    {"Mary's lamb", "American nursery song, 1830", {26, 100, SONG_0}, 1, 1, 10}, \
+    {"Frere Jacques", "French nursery round, 1700s", {32, 110, SONG_1}, 1, 1, 1}, \
+    {"Au clair de la lune", "French folk song, 1700s", {44, 104, SONG_2}, 1, 1, 5}, \
+    {"Twinkle twinkle", "French tune, 1761", {42, 104, SONG_3}, 1, 1, 10}, \
+    {"Ode to Joy", "Beethoven, 1824", {62, 112, SONG_4}, 1, 1, 11}, \
+    {"Jingle Bells", "Pierpont, 1857", {51, 112, SONG_5}, 1, 1, 1}, \
+    {"Happy Birthday", "Patty and Mildred Hill, 1893", {26, 100, SONG_6}, 0, 1, 7}, \
+    {"When the Saints", "American gospel, 1800s", {37, 130, SONG_7}, 1, 1, 12}, \
+    {"Amazing Grace", "American hymn, 1835", {33, 84, SONG_8}, 0, 1, 13}, \
+    {"Silent Night", "Gruber, 1818", {46, 90, SONG_9}, 0, 1, 2}, \
+    {"Auld Lang Syne", "Scottish tune, 1799", {57, 100, SONG_10}, 1, 1, 5}, \
+    {"Aura Lee", "Poulton, 1861", {24, 96, SONG_11}, 1, 1, 14}, \
+    {"Brahms' Lullaby", "Brahms, 1868", {51, 84, SONG_12}, 0, 1, 10}, \
+    {"Canon", "Pachelbel, about 1690", {49, 80, SONG_13}, 1, 1, 11}, \
+    {"Largo, New World", "Dvorak, 1893", {45, 76, SONG_14}, 1, 1, 13}, \
+    {"Morning Mood", "Grieg, 1875", {24, 170, SONG_15}, 0, 1, 5}, \
+    {"Spring", "Vivaldi, 1725", {50, 170, SONG_16}, 2, 1, 11}, \
+    {"William Tell", "Rossini, 1829", {42, 200, SONG_17}, 1, 1, 12}, \
+    {"Swan Lake", "Tchaikovsky, 1876", {35, 84, SONG_18}, 1, 1, 13}, \
+    {"Scarborough Fair", "English folk song, 1600s", {37, 120, SONG_19}, 0, 1, 14}, \
+    {"Sakura", "Japanese folk song, 1800s", {50, 84, SONG_20}, 1, 1, 4}, \
+    {"Carol of the Bells", "Leontovych, 1916", {45, 180, SONG_21}, 0, 1, 1}, \
+    {"Minuet in G", "Petzold, about 1725", {64, 120, SONG_22}, 0, 2, 8}, \
+    {"Night Music", "Mozart, 1787", {49, 126, SONG_23}, 1, 2, 11}, \
+    {"Can-Can", "Offenbach, 1858", {47, 140, SONG_24}, 1, 2, 12}, \
+    {"Greensleeves", "English tune, 1580", {71, 180, SONG_25}, 0, 2, 14}, \
+    {"Korobeiniki", "Russian folk song, 1861", {38, 140, SONG_26}, 1, 2, 15}, \
+    {"Bella ciao", "Italian folk song, 1900s", {45, 130, SONG_27}, 1, 2, 14}, \
+    {"Mountain King", "Grieg, 1875", {78, 130, SONG_28}, 1, 3, 13}, \
+    {"The Entertainer", "Joplin, 1902", {78, 150, SONG_29}, 2, 3, 7}, \
+    {"Fur Elise", "Beethoven, 1810", {100, 140, SONG_30}, 0, 3, 7},

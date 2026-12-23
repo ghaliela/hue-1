@@ -18,6 +18,7 @@ LOW, HIGH = 53, 79                               # the FM-1's keys: F3 .. G5
 PC = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 MAX_SONGS = 64
+SOUNDS = ["Keys", "Bell", "Organ", "Bass", "Pluck", "Flute", "Pad", "Piano", "Harpsichord", "Marimba", "Music box", "Strings", "Brass", "Clarinet", "Guitar", "Lead"]   # engine.c PATCH_NAME
 
 
 def note(tok, where):
@@ -36,7 +37,9 @@ def parse(text, where):
     def done():
         if not head:
             return
-        title, by, bpm, bar, beat = [x.strip() for x in head.split("|")]
+        title, by, bpm, bar, beat, sound = ([x.strip() for x in head.split("|")] + ["Piano"])[:6]
+        if sound not in SOUNDS:
+            raise SystemExit(f"{where}, {title}: {sound!r} is not one of {', '.join(SOUNDS)}")
         bpm, bar, beat, notes = int(bpm), int(bar), int(beat), []
         bars = [b.split() for b in " ".join(body).split("|") if b.strip()]
         for i, b in enumerate(bars):
@@ -56,7 +59,7 @@ def parse(text, where):
         black = sum(n % 12 in (1, 3, 6, 8, 10) for n in heard) / len(heard)
         wide = max(heard) - min(heard)
         points = (fast > .35) + (fast > .75) + (black > 0) + (black > .12) + (wide > 12) + (len(heard) > 70)
-        songs.append(dict(title=title, by=by, bpm=bpm, drums=0 if beat == 3 else 2 if bar == 16 else 1, notes=notes, level=1 if points <= 1 else 2 if points <= 3 else 3))
+        songs.append(dict(title=title, by=by, bpm=bpm, drums=0 if beat == 3 else 2 if bar == 16 else 1, notes=notes, sound=SOUNDS.index(sound), level=1 if points <= 1 else 2 if points <= 3 else 3))
 
     for line in text.splitlines():
         if line.startswith("="):
@@ -73,7 +76,7 @@ def header(songs, name, about):
     out = [f"/* {about}, made by songs/make.py: edit the text, not this. */", "#pragma once"]
     for i, s in enumerate(songs):
         out.append(f"static const tnote_t {name}_{i}[] = {{" + ", ".join(f"{{{n}, {l}}}" for n, l in s["notes"]) + "};")
-    rows = ", \\\n    ".join(f"{{{q(s['title'])}, {q(s['by'])}, {{{len(s['notes'])}, {s['bpm']}, {name}_{i}}}, {s['drums']}, {s['level']}}}" for i, s in enumerate(songs))
+    rows = ", \\\n    ".join(f"{{{q(s['title'])}, {q(s['by'])}, {{{len(s['notes'])}, {s['bpm']}, {name}_{i}}}, {s['drums']}, {s['level']}, {s['sound']}}}" for i, s in enumerate(songs))
     out.append(f"#define {name}_ROWS \\\n    {rows}{',' if rows else ''}")
     return "\n".join(out) + "\n"
 

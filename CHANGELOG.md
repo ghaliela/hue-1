@@ -2,6 +2,14 @@
 
 Each version is a tag and a [release](https://github.com/ghaliela/hue-1/releases) with its own firmware file. Old ones stay available.
 
+## 0.3.0 (not released yet: being tried on a real FM-1)
+
+- **Simpler controls.** Lessons, Songs and Mixes are three tabs, and HOME steps through them. OCT jumps to another part of
+  a song. A button with no job shows the list of controls. SELECT works wherever KNOB1 picks something.
+- **16 sounds** on the PRESETS knob. Every song starts with its own; SEL goes back to it, SAVE changes it.
+- **MIDI keyboards**, at the MIDI IN jack or on the USB port.
+- Stars and tracks from older versions are kept. Going back to an older version loses them.
+
 ## 0.2.1 (2026-12-22)
 
 - New package identity, `FM-1_36`: the old one was inside the range of another firmware on The Firmware Hub.

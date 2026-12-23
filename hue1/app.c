@@ -5,8 +5,9 @@
 #include "fastmath.h"
 #include "engine.h"
 #include "course.h"
+#include <stddef.h>
 #include "mixes.h"
-typedef struct { const char *name, *by; tune_t tune; uint8_t drums, level; } song_t;   /* drums: 0 a tick, 1 a beat, 2 a slow beat */
+typedef struct { const char *name, *by; tune_t tune; uint8_t drums, level, sound; } song_t;   /* sound: the one it starts with.  drums: 0 a tick, 1 a beat, 2 a slow beat */
 #include "songs.h"
 #if __has_include("my_songs.h")
 #include "my_songs.h"                    /* the player's own, from songs/make.py --add: never published */
@@ -27,10 +28,11 @@ typedef struct {
     uint8_t last, sound, rsv[2];
     loop_t trk;                          /* the player's own track */
     uint8_t more[NPLAY - SONG0];         /* the songs' and the mixes' stars (an older save ends before them) */
+    uint8_t fav[NPLAY - SONG0];          /* the sound the player gave each, + 1; 0: its own (the same) */
 } save_t;
 static save_t sv;
 
-enum { SC_MAP, SC_STEP, SC_RESULT, SC_BOOK };
+enum { SC_MAP, SC_STEP, SC_RESULT, SC_BOOK, SC_HELP };
 static struct {
     uint8_t scr;
     uint32_t keys, btn, t0, now;         /* held; when the screen or step began; this pass */
@@ -40,11 +42,16 @@ static struct {
     int hue;                             /* the last note's colour, 0..11 */
     uint32_t dirty_b;                    /* what the lower strip showed: drawn again when it changes */
     int stars, best, rank_up;            /* the result */
+    int at[2];                           /* the song and the mix last looked at */
+    int snd, snd_id;                     /* the sound picked for lesson, song or mix snd_id; -1: each step's own */
+    int back;                            /* the screen under the help */
+    int big;                             /* playing on a MIDI keyboard: the screen shows a piano */
 } ui;
 
 #define TAPMAX 64u
 static struct {                          /* the step being played */
     const lesson_t *l;
+    int skip;                            /* OCT+ passed a step over */
     const step_t *s;
     int step, good, miss;                /* over the whole lesson */
     int n, slip;                         /* done in this step; a mistake on this target: show the light */
@@ -174,13 +181,16 @@ static void load(void)
 {
     uint32_t i;
     int got = plat_store_load(OBJ_SAVE, &sv, sizeof sv);
-    int ok = (got == (int)sizeof sv || got == (int)(sizeof sv - sizeof sv.more)) && sv.magic == SAVE_MAGIC && sv.last < NLESSON
+    int base = (int)offsetof(save_t, more), ok = (got == (int)sizeof sv || got == base || got == base + (int)sizeof sv.more) && sv.magic == SAVE_MAGIC && sv.last < NLESSON
              && sv.sound < NPATCH && trk_ok(&sv.trk);
     for (i = 0; ok && i < NLESSON; i++)
         ok = sv.stars[i] <= 3u;
     for (i = 0; i < sizeof sv.more; i++)
-        if (!ok || got != (int)sizeof sv || sv.more[i] > 3u)
+        if (!ok || got == base || sv.more[i] > 3u)
             sv.more[i] = 0;
+    for (i = 0; i < sizeof sv.fav; i++)
+        if (!ok || got != (int)sizeof sv || sv.fav[i] > NPATCH)
+            sv.fav[i] = 0;
     if (ok)
         return;
     sv.magic = SAVE_MAGIC;
@@ -388,6 +398,19 @@ static int play_ok(int id)
     return (id >= 0 && id < (int)NLESSON) || (id >= SONG0 && id < SONG0 + NSONG) || (id >= MIX0 && id < MIX0 + NMIX);
 }
 static const char *play_name(int id) { return id >= MIX0 ? MIXES[id - MIX0].name : id >= SONG0 ? SONGS[id - SONG0].name : LESSONS[id].name; }
+/* ------------------------------------------------------------- the sound picked --- */
+static int own_sound(int id)
+{
+    return sv.fav[id - SONG0] ? sv.fav[id - SONG0] - 1 : id >= MIX0 ? MIXES[id - MIX0].sound : SONGS[id - SONG0].sound;
+}
+static void sound_pick(void)             /* another song starts with its own sound; the same one keeps what was picked */
+{
+    if (ui.snd_id == ui.sel)
+        return;
+    ui.snd_id = ui.sel;
+    ui.snd = ui.sel >= SONG0 ? own_sound(ui.sel) : -1;
+}
+static int tune_sound(void) { return ui.snd >= 0 ? ui.snd : mix ? mix->sound : P_KEYS; }
 static void faders(void)                 /* r.kv (0..100 each) and the mutes in r.sel to the sound */
 {
     static const uint8_t CH[4] = {0, CH_BASS, CH_CHORD, CH_MEL}, P[4] = {0, P_BASS, P_PAD, 0};
@@ -395,7 +418,7 @@ static void faders(void)                 /* r.kv (0..100 each) and the mutes in 
     for (i = 0; i < 4; i++) {
         float g = r.sel >> i & 1 ? 0.0f : (float)r.kv[i] / (float)MARK[i];
         if (i)
-            eng_patch[CH[i]].gain = PATCH[i == 3 && mix ? mix->sound : P[i]].gain * g;
+            eng_patch[CH[i]].gain = PATCH[i == 3 ? tune_sound() : P[i]].gain * g;
         else
             eng_drums = g;
     }
@@ -410,7 +433,7 @@ static const lesson_t *lesson_make(int id)
 {
     static step_t s[7];
     static lesson_t l;
-    static char intro[80];
+    static char intro[112];
     static uint8_t chords[8];
     uint32_t i, j, at;
     mix = 0;
@@ -420,7 +443,7 @@ static const lesson_t *lesson_make(int id)
     l.name = play_name(id);
     if (id < MIX0) {
         const song_t *g = &SONGS[id - SONG0];
-        static const char *const END = ". Listen first. PLAY when ready.";
+        static const char *const END = ". Listen first. PRESETS changes the sound. PLAY when ready.";
         for (i = 0; g->by[i] && i < 45u; i++)
             intro[i] = g->by[i];
         for (j = 0; END[j]; j++)
@@ -469,6 +492,28 @@ static void seq_rests(void)              /* a tune's rests are not played: on to
         r.n++;
 }
 
+static void sound_apply(void)
+{
+    const step_t *s = r.s;
+    if (ui.snd < 0 || (ui.scr == SC_STEP && (s->type == S_KNOB || s->type == S_EDIT || s->vis == V_SHAPES || s->vis == V_FM || s->vis == V_ENV)))
+        return;
+    eng_patch[CH_PLAYER] = eng_patch[CH_GUIDE] = PATCH[ui.snd];
+    if (mix && ui.scr == SC_STEP && s->vis == V_MIX)
+        faders();
+    else if (mix)
+        eng_patch[CH_MEL] = PATCH[ui.snd];
+}
+static void name_say(int p, const char *tail)        /* "Piano" and what follows */
+{
+    char t[28];
+    uint32_t i = 0, j;
+    for (j = 0; PATCH_NAME[p][j]; j++)
+        t[i++] = PATCH_NAME[p][j];
+    for (j = 0; tail[j] && i < sizeof t - 1u; j++)
+        t[i++] = tail[j];
+    t[i] = 0;
+    say(t);
+}
 static void step_enter(int i)
 {
     const step_t *s = &r.l->s[i];
@@ -513,7 +558,7 @@ static void step_enter(int i)
     if (s->vis == V_MIX) {
         for (j = 0; j < 4u; j++)
             r.kv[j] = s->type == S_MIX ? 0 : MARK[j];
-        eng_patch[CH_MEL] = PATCH[mix->sound];
+        eng_patch[CH_MEL] = PATCH[tune_sound()];
         faders();
         eng_start(&work, L_DRUM | L_BASS | L_CHORD | L_MEL, 0);
     }
@@ -559,10 +604,11 @@ static void step_enter(int i)
     }
     if (s->type == S_SEQ) {
         if (mix)
-            eng_patch[CH_PLAYER] = PATCH[mix->sound];
+            eng_patch[CH_PLAYER] = PATCH[tune_sound()];
         seq_rests();
         r.fall = s->b ? r.fall : (float)seq_start(r.n) - 6.0f;
     }
+    sound_apply();
     if (s->demo)
         demo_start(s->demo);
     if (ann_on())
@@ -590,7 +636,10 @@ static void go_book(int id)              /* the list of songs, or of mixes, at t
 {
     go_map();
     ui.sel = id;
+    ui.at[id >= MIX0] = id;
     ui.scr = SC_BOOK;
+    sound_pick();
+    sound_apply();
     if (ann_on())
         ann_say(play_name(id), 0, ANN_NOW);
 }
@@ -600,13 +649,14 @@ static void lesson_start(int l)
     if (ui.sel < SONG0)
         sv.last = (uint8_t)ui.sel;
     r.l = lesson_make(ui.sel);
-    r.good = r.miss = 0;
+    sound_pick();
+    r.good = r.miss = r.skip = 0;
     ui.scr = SC_STEP;
     step_enter(0);
 }
 static void lesson_end(void)
 {
-    int all = r.good + r.miss, pct = all ? r.good * 100 / all : 100, was = rank_of(star_sum());
+    int all = r.good + r.miss, pct = all ? r.good * 100 / all : r.skip ? 0 : 100, was = rank_of(star_sum());
     demo_stop();
     if (ui.sel != (int32_t)NLESSON - 1 && !mix) {    /* (a finished track or mix plays on under its stars) */
         eng_stop();
@@ -895,6 +945,7 @@ static void ear_key(uint32_t k)
         step_done();
 }
 
+static int midi_play;                    /* the note a MIDI keyboard really played, while key_down runs; else 0 */
 static void key_down(uint32_t k, uint32_t vel)
 {
     int note = (int)(KEY0 + k), w = white_at(k);
@@ -926,7 +977,7 @@ static void key_down(uint32_t k, uint32_t vel)
     }
     if (ui.scr == SC_STEP && (s->type == S_ECHO || s->type == S_KNOB) && demo.t)
         demo_stop();
-    eng_note(CH_PLAYER, note, 0.18f + 0.82f * (float)vel / 127.0f);
+    eng_note(CH_PLAYER, midi_play ? midi_play : note, 0.18f + 0.82f * (float)vel / 127.0f);
     if (ui.scr != SC_STEP || r.done_t)
         return;
     switch (s->type) {
@@ -1020,8 +1071,55 @@ static int edit_full(void)               /* the layer has something in it */
     return r.s->a == 2 || m >= 3u;
 }
 
+static void help(int on)                 /* the controls, over any screen; a step starts again after it */
+{
+    if (on) {
+        ui.back = ui.scr;
+        demo_stop();
+        eng_stop();
+        eng_quiet();
+        ui.scr = SC_HELP;
+        if (ann_on())
+            ann_say("Controls", 0, ANN_NOW);
+    } else {
+        ui.scr = (uint8_t)ui.back;
+        ui.dirty_b = 0;
+        if (ui.scr == SC_STEP)
+            step_enter(r.step);
+    }
+}
+static void leave(void)                  /* HOME: back to the list this came from; there, the next tab */
+{
+    if (ui.scr == SC_STEP && r.s->type == S_EDIT)
+        save();
+    if (ui.scr == SC_HELP)
+        help(0);
+    else if (ui.scr == SC_MAP)
+        go_book(ui.at[0]);
+    else if (ui.scr == SC_BOOK && ui.sel < MIX0)
+        go_book(ui.at[1]);
+    else if (ui.scr != SC_BOOK && ui.sel >= SONG0)
+        go_book(ui.sel);
+    else
+        go_map();
+}
+static void jump(int d)                  /* OCT in a lesson: a part back, or on */
+{
+    if (r.s->type == S_EDIT)
+        save();
+    if (r.step + d >= r.l->n) {
+        leave();
+        return;
+    }
+    r.skip |= d > 0;
+    step_enter(r.step + d < 0 ? 0 : r.step + d);
+}
 static void press_play(void)
 {
+    if (ui.scr == SC_HELP) {
+        help(0);
+        return;
+    }
     if (ui.scr == SC_MAP || ui.scr == SC_BOOK) {
         lesson_start(ui.sel);
     } else if (ui.scr == SC_RESULT) {
@@ -1060,6 +1158,10 @@ static void press_play(void)
 static void press_rec(void)
 {
     uint32_t i;
+    if (ui.scr == SC_HELP) {
+        help(0);
+        return;
+    }
     if (ui.scr == SC_RESULT) {
         lesson_start(ui.sel);
         return;
@@ -1073,7 +1175,7 @@ static void press_rec(void)
             demo_start(&SONGS[ui.sel - SONG0].tune);
         } else if (!on) {
             lesson_make(ui.sel);
-            eng_patch[CH_MEL] = PATCH[mix->sound];
+            eng_patch[CH_MEL] = PATCH[tune_sound()];
             eng_start(&mix_loop, L_DRUM | L_BASS | L_CHORD | L_MEL, 0);
         }
         return;
@@ -1109,10 +1211,41 @@ static void press_rec(void)
     }
 }
 
+static void preset(int32_t d)            /* the PRESETS knob: another sound, for the player and for the tune */
+{
+    int up = d > 0 ? 1 : NPATCH - 1;
+    if (ui.scr == SC_MAP || (ui.scr == SC_STEP && r.s->type == S_EDIT)) {
+        sv.sound = (uint8_t)((sv.sound + up) % NPATCH);
+        eng_patch[CH_PLAYER] = PATCH[sv.sound];
+        if (ui.scr == SC_STEP) {
+            eng_patch[CH_MEL] = PATCH[sv.sound];
+            edit_t = ui.now;
+        }
+        say(PATCH_NAME[sv.sound]);
+        return;
+    }
+    if (ui.scr == SC_STEP && r.s->type == S_KNOB)
+        return;                          /* (here the player builds the sound) */
+    ui.snd = (tune_sound() + up) % NPATCH;
+    ui.snd_id = ui.sel;
+    sound_apply();
+    name_say(ui.snd, ui.sel >= SONG0 && ui.snd != own_sound(ui.sel) ? "  SAVE keeps it" : "");
+}
 static void turn(int e, int32_t d)
 {
     const step_t *s = r.s;
     int k = e - EN_K1;
+    if (ui.scr == SC_HELP) {
+        if (e == EN_SELECT)
+            plat_usb_host(d > 0);
+        return;
+    }
+    if (ui.scr == SC_STEP && (e == EN_SELECT || (e == EN_PRESET && s->vis == V_SHAPES)))
+        k = 0;                           /* SELECT picks what KNOB1 picks */
+    else if (e == EN_PRESET) {
+        preset(d);
+        return;
+    }
     if (ui.scr == SC_MAP) {
         int32_t was = ui.sel;
         ui.sel = clamp(ui.sel + (d > 0 ? 1 : -1), 0, (int32_t)NLESSON - 1);
@@ -1129,10 +1262,10 @@ static void turn(int e, int32_t d)
     if (ui.scr != SC_STEP)
         return;
     r.acted = ui.now;
-    if (s->type == S_MIX && k >= 0) {
+    if (s->type == S_MIX && e >= EN_K1) {
         r.kv[k] = clamp(r.kv[k] + 4 * d, 0, 100);
         faders();
-    } else if (s->type == S_KNOB && k >= 0 && k < s->a) {
+    } else if (s->type == S_KNOB && e >= EN_K1 && k < s->a) {
         r.kv[k] = clamp(r.kv[k] + 2 * d, 0, 100);
         knob_patch(&eng_patch[CH_PLAYER], 0);
     } else if (s->vis == V_SHAPES && k == 0) {
@@ -1151,7 +1284,7 @@ static void turn(int e, int32_t d)
             r.sel = clamp(r.sel + (d > 0 ? 1 : -1), 0, 3);
         } else if (s->a == 1 && k == 0) {
             r.sel = clamp(r.sel + (d > 0 ? 1 : -1), 0, 2);
-        } else if (s->a == 2 && k >= 0) {
+        } else if (s->a == 2 && e >= EN_K1) {
             sv.trk.chord[k] = (uint8_t)((sv.trk.chord[k] % 6u + (d > 0 ? 1u : 5u)) % 6u);   /* C..Am: B dim left out */
         } else if (s->a == 3 && k == 3) {
             sv.sound = (uint8_t)((sv.sound + (d > 0 ? 1 : NPATCH - 1)) % NPATCH);
@@ -1166,8 +1299,98 @@ static int bot;                          /* the tests' player: 1 plays right, 2 
 static uint32_t bot_keys(void);
 #endif
 
+/* ------------------------------------------------------- a keyboard over MIDI --- */
+/* From the MIDI IN jack, a computer, or a keyboard on the USB port (the help turns that on). The audio interrupt reads
+ * the port into mq; here each note becomes one of the FM-1's keys, so every lesson works as it does on the panel. */
+#define MQN 64u
+static volatile uint32_t mq[MQN], mq_w, mq_r;
+static uint8_t midi_k[128];              /* note n held: the key it stands for, + 1 */
+static int white_of(int n) { static const int8_t W[12] = {0, -1, 1, -1, 2, 3, -1, 4, -1, 5, -1, 6}; return W[n % 12] < 0 ? -1 : n / 12 * 7 + W[n % 12]; }
+static int midi_key(int n)               /* the key note n plays now, or -1 */
+{
+    const step_t *s = r.s;
+    if (ui.scr == SC_STEP && !r.done_t) {
+        if (step_row() >= 0 || s->type == S_MIX) {   /* steps, faders: white keys from C3 up */
+            int w = white_of(n) - white_of(48);
+            return white_of(n) >= 0 && w >= 0 && w < 16 ? WHITE_K[w] : -1;
+        }
+        if (s->type == S_TAP || s->type == S_EAR)    /* left and right of middle C */
+            return n < 60 ? 2 : 20;
+        if (s->type == S_ZONE && (n < KEY0 || n >= KEY0 + (int)NKEYS))
+            return n < KEY0 ? 0 : (int)NKEYS - 1;
+        if (s->type == S_SEQ || (s->type == S_ECHO && !demo.t)) {
+            int want = s->type == S_ECHO ? r.phrase[r.listen] : r.n < ((const tune_t *)s->p)->n ? seq_note()->note : 0;
+            if (want && want % 12 == n % 12)         /* the right note counts in any octave */
+                return want - KEY0;
+        }
+    }
+    while (n < KEY0)
+        n += 12;
+    while (n >= KEY0 + (int)NKEYS)
+        n -= 12;
+    return n - KEY0;
+}
+static uint32_t midi_mask(void)
+{
+    uint32_t i, m = 0;
+    for (i = 0; i < 128u; i++)
+        if (midi_k[i])
+            m |= 1u << (midi_k[i] - 1u);
+    return m;
+}
+static uint32_t midi_sum(void)           /* changes with the notes held */
+{
+    uint32_t i, m = 0;
+    for (i = 0; i < 128u; i++)
+        if (midi_k[i])
+            m += (i + 1u) * 2654435761u >> 7;
+    return m;
+}
+static void midi_off(int n)
+{
+    if (!midi_k[n])
+        return;
+    midi_k[n] = 0;
+    eng_note(CH_PLAYER, n, 0.0f);
+    ui.keys &= midi_mask() | touch_keys();
+}
+static int midi_run(void)                /* 1: a key went down or up */
+{
+    int any = 0, n, k;
+    if (plat_usb_lost())
+        for (n = 0; n < 128; n++)
+            midi_off(n);
+    switch (plat_usb_host_msg()) {
+    case USBH_MSG_MIDI: say("Keyboard connected"); break;
+    case USBH_MSG_LOST: say("Keyboard unplugged"); break;
+    case USBH_MSG_NOMIDI: case USBH_MSG_LOW: say("Not a MIDI keyboard"); break;
+    default: break;
+    }
+    for (; mq_r != mq_w; mq_r++) {
+        uint32_t p = mq[mq_r % MQN], st = p >> 8 & 0xF0u, v = p >> 24 & 127u;
+        n = (int)(p >> 16 & 127u);
+        any = 1;
+        if (st == 0xB0u) {               /* all notes off */
+            for (n = 0; n < 128; n++)
+                midi_off(n);
+        } else if (st == 0x80u || !v) {
+            midi_off(n);
+        } else if ((k = midi_key(n)) >= 0) {
+            midi_off(n);
+            midi_k[n] = (uint8_t)(k + 1);
+            midi_play = n;
+            key_down((uint32_t)k, v);
+            midi_play = 0;
+            ui.keys |= 1u << k;          /* (heard already: not again below) */
+            ui.big = 1;
+        }
+    }
+    return any;
+}
+
 static void input(void)
 {
+    int played;
     uint32_t keys, btn = plat_buttons(), hit, k;
     int32_t e, d;
     ui.now = plat_ms();
@@ -1177,6 +1400,10 @@ static void input(void)
     if (bot)
         keys = bot_keys();
 #endif
+    if (keys)
+        ui.big = 0;
+    played = midi_run();
+    keys |= midi_mask();
     for (k = 0; k < NKEYS; k++) {
         uint32_t b = 1u << k;
         if ((keys & b) && !(ui.keys & b))
@@ -1184,7 +1411,7 @@ static void input(void)
         else if (!(keys & b) && (ui.keys & b))
             key_up(k);
     }
-    if (ui.scr == SC_STEP && r.s->type == S_CHORD && (keys != ui.keys || r.s->b))
+    if (ui.scr == SC_STEP && r.s->type == S_CHORD && (played || keys != ui.keys || r.s->b))
         chord_run(keys);
     ui.keys = keys;
     hit = btn & ~ui.btn;
@@ -1194,19 +1421,29 @@ static void input(void)
     else if (hit >> B_REC & 1u)
         press_rec();
     else if (hit >> B_HOME & 1u) {
-        if (ui.scr == SC_STEP && r.s->type == S_EDIT)
-            save();
-        if ((ui.scr == SC_STEP || ui.scr == SC_RESULT) && ui.sel >= SONG0)
-            go_book(ui.sel);
-        else if (ui.scr != SC_MAP)
-            go_map();
+        leave();
+    } else if (ui.scr == SC_HELP) {
+        if (hit)
+            help(0);
     } else if (ui.scr != SC_STEP && (hit & (1u << B_SEQ | 1u << B_ARP))) {
-        go_book(hit >> B_SEQ & 1u ? SONG0 : MIX0);
+        go_book(ui.at[hit >> B_SEQ & 1u ? 0 : 1]);
+    } else if (ui.scr != SC_MAP && ui.sel >= SONG0 && hit >> B_SEL & 1u) {
+        ui.snd = own_sound(ui.sel);
+        sound_apply();
+        name_say(ui.snd, ", its own sound");
+    } else if (ui.scr != SC_MAP && ui.sel >= SONG0 && hit >> B_SAVE & 1u) {
+        sv.fav[ui.sel - SONG0] = (uint8_t)(tune_sound() + 1);
+        save();
+        name_say(tune_sound(), " is its sound now");
+    } else if (ui.scr == SC_STEP && (hit & (1u << B_OCTDN | 1u << B_OCTUP))) {
+        jump(hit >> B_OCTUP & 1u ? 1 : -1);
     } else if (ui.scr == SC_BOOK && (hit & (1u << B_OCTDN | 1u << B_OCTUP))) {
         go_book(clamp(ui.sel + (hit >> B_OCTUP & 1u ? 5 : -5), book_first(), book_first() + book_n() - 1));
     } else if (ui.scr == SC_MAP && (hit & (1u << B_OCTDN | 1u << B_OCTUP))) {
         d = hit >> B_OCTUP & 1u ? 1 : -1;            /* a world at a time */
         ui.sel = clamp((ui.sel / 4 + d) * 4, 0, (int32_t)NLESSON - 4);
+    } else if (hit & ~(1u << B_OCTDN | 1u << B_OCTUP)) {
+        help(1);                         /* a button with no job here answers with what the others do */
     }
     for (e = 0; e < NE; e++)
         if ((d = plat_enc((int)e)) != 0)
@@ -1706,6 +1943,39 @@ static void header(void)                 /* the lesson's steps as a line of bead
     }
 }
 
+/* a piano of 61 keys (C2 .. C7) at y, for someone playing on one: where the wanted notes are, and what is held */
+static void piano(int32_t y, uint32_t target)
+{
+    int n, pass, few = bits(target) <= 3;
+    uint32_t pulse = (uint32_t)(8.0f + 7.0f * fm_sin_turns((float)(ui.now % 700u) / 700.0f));
+    for (pass = 0; pass < 2; pass++)
+        for (n = 36; n <= 96; n++) {
+            static const int8_t AT[12] = {0, 4, 6, 10, 12, 18, 22, 24, 28, 30, 34, 36};    /* left edges in an octave of 42 */
+            int black = white_of(n) < 0, want = n >= KEY0 && n < KEY0 + (int)NKEYS && (target >> (n - KEY0) & 1u);
+            int32_t x = 12 + (n / 12 - 3) * 42 + AT[n % 12];
+            uint16_t c = black ? RGB(24, 26, 44) : RGB(186, 190, 214);
+            if (black != pass)
+                continue;
+            if (midi_k[n])
+                c = mixc(HUE[n % 12], C_WHITE, 4u);
+            else if (want)
+                c = mixc(c, HUE[n % 12], few ? 8u + pulse / 2u : 7u);
+            cv_rect(x, y, black ? 4 : 5, black ? 18 : 30, c);
+            if (want && few) {
+                char t[4];
+                uint32_t j = 0;
+                t[j++] = NOTE[n % 12][0];
+                if (NOTE[n % 12][1])
+                    t[j++] = NOTE[n % 12][1];
+                t[j++] = (char)('0' + n / 12 - 1);
+                t[j] = 0;
+                text_mid(x + 2, y + 31, &FONT_XS, t, HUE[n % 12]);
+            }
+        }
+    if (!target || !few)
+        text_mid(12 + 2 * 42 + 2, y + 31, &FONT_XS, "C4", MUTED);
+}
+
 static void draw_step(void)
 {
     const step_t *s = r.s;
@@ -1725,7 +1995,7 @@ static void draw_step(void)
     }
     show(0);
     /* the lower strip: the words, then the keys or the knobs; only when something in it changed */
-    sig = tg * 31u + ui.keys * 131u + (uint32_t)row * 17u + (uint32_t)(r.done_t != 0) * 7u + (ui.msg_until > ui.now ? 3u : 0u)
+    sig = tg * 31u + ui.keys * 131u + (ui.big ? 977u + midi_sum() + (tg ? ui.now / 40u : 0u) : 0u) + (uint32_t)row * 17u + (uint32_t)(r.done_t != 0) * 7u + (ui.msg_until > ui.now ? 3u : 0u)
           + (tg ? ui.now / 60u * 977u : 0u) + (row >= 0 ? (uint32_t)(eng_pos() >> 8 & 15) * 1009u : 0u) + (uint32_t)r.sel * 53u + (uint32_t)r.step * 7919u
           + (waits ? ui.now / 400u * 13u : 0u) + 1u;
     for (i = 0; s->type == S_KNOB && i < s->a; i++)
@@ -1770,6 +2040,8 @@ static void draw_step(void)
             pill(i * 60 + 2, 58, 56, 34, off ? EDGE : RAISED);
             text_mid(i * 60 + 30, 67, &FONT_XS, off ? "unmute" : "mute", off ? TEXT : MUTED);
         }
+    } else if (ui.big && row < 0) {
+        piano(48, tg);
     } else {
         int quiz = s->type == S_KEY && s->b && !tg;
         uint16_t tint = DRUM_C[s->type == S_EDIT && s->a == 1 ? 0 : r.sel & 3];
@@ -1788,6 +2060,19 @@ static uint16_t world_c(int w)
     static const uint8_t H[NWORLD] = {7, 0, 4, 5, 9, 11, 2, 6};
     return HUE[H[w]];
 }
+static void tabs(int at)                 /* where you are; HOME steps through them */
+{
+    static const char *const T[3] = {"Lessons", "Songs", "Mixes"};
+    static const uint8_t H[3] = {5, 4, 9};
+    int32_t i, x = 6;
+    for (i = 0; i < 3; i++) {
+        int32_t w = text_w(&FONT_XS, T[i]) + 14;
+        if (i == at)
+            pill(x, 4, w, 18, HUE[H[i]]);
+        text_mid(x + w / 2, 5, &FONT_XS, T[i], i == at ? INK : MUTED);
+        x += w + 2;
+    }
+}
 static void draw_map(void)
 {
     int w = (int)ui.sel / 4, i, next = 0, sum = star_sum();
@@ -1803,15 +2088,11 @@ static void draw_map(void)
     }
     oval(120.0f, 196.0f, 170.0f, 72.0f, mixc(INK, world_c(w), 5u), 16u);   /* the world's hill */
     oval(120.0f, 204.0f, 170.0f, 72.0f, mixc(INK, world_c(w), 3u), 16u);
-    cv_text(10, 8, &FONT_M, WORLD[w], world_c(w));
-    {                                    /* the two other doors */
-        int32_t x = cv_text(10, 34, &FONT_XS, "SEQ", TEXT);
-        x = cv_text(x + 4, 34, &FONT_XS, "songs", MUTED);
-        x = cv_text(x + 12, 34, &FONT_XS, "ARP", TEXT);
-        cv_text(x + 4, 34, &FONT_XS, "mixes", MUTED);
-    }
+    tabs(0);
+    cv_text(236 - text_w(&FONT_XS, "HOME songs"), 5, &FONT_XS, "HOME songs", MUTED);
+    cv_text(10, 26, &FONT_M, WORLD[w], world_c(w));
     for (i = 0; i < 8; i++)
-        disc(236.0f - 9.0f * (float)(8 - i), 20.0f, i == w ? 4.0f : 2.0f, i == w ? TEXT : world_c(i));
+        disc(236.0f - 9.0f * (float)(8 - i), 38.0f, i == w ? 4.0f : 2.0f, i == w ? TEXT : world_c(i));
     for (i = 0; i < 4; i++) {
         int l = w * 4 + i, on = l == ui.sel, k;
         float x = 36.0f + 56.0f * (float)i, y = 112.0f - 12.0f * fm_sin_turns((x - 0.0f) / 480.0f);
@@ -1826,7 +2107,7 @@ static void draw_map(void)
             hum(x, y - 34.0f - 8.0f * (1.0f - t), 15.0f, ui.keys || eng_level > 0.05f ? note_c() : world_c(w), fm_clampf(eng_level * 1.8f, 0.0f, 1.0f), 1, ui.now);
     }
     show(0);
-    j = (uint32_t)ui.sel * 3u + (uint32_t)(ui.now / 400u % 3u != 0) + ui.keys * 7u + (uint32_t)sum * 1001u + (ui.msg_until > ui.now ? 5u : 0u) + 1u;
+    j = (uint32_t)ui.sel * 3u + (uint32_t)(ui.now / 400u % 3u != 0) + ui.keys * 7u + (ui.big ? 977u + midi_sum() : 0u) + (uint32_t)sum * 1001u + (ui.msg_until > ui.now ? 5u : 0u) + 1u;
     if (j == ui.dirty_b)
         return;
     ui.dirty_b = j;
@@ -1844,7 +2125,10 @@ static void draw_map(void)
         pill(186, 28, 50, 18, HUE[5]);
         text_mid(211, 29, &FONT_XS, "PLAY", INK);
     }
-    keyboard(52, 0, ui.keys, KB_NOTES, ui.now, 0, 0, -1);
+    if (ui.big)
+        piano(52, 0);
+    else
+        keyboard(52, 0, ui.keys, KB_NOTES, ui.now, 0, 0, -1);
     show(144);
 }
 
@@ -1860,11 +2144,11 @@ static void draw_book(void)              /* five of the songs (or mixes) round t
         cv_begin(240, part ? 96 : 144, INK);
         if (!part) {
             int32_t x;
-            cv_text(10, 6, &FONT_M, base == MIX0 ? "Mixes" : "Songs", base == MIX0 ? HUE[9] : HUE[4]);
+            tabs(base == MIX0 ? 2 : 1);
             put_int(b, got);
             x = 234 - text_w(&FONT_XS, " played") - text_w(&FONT_XS, b);
-            x = cv_text(x, 12, &FONT_XS, b, TEXT);
-            cv_text(x, 12, &FONT_XS, " played", MUTED);
+            x = cv_text(x, 5, &FONT_XS, b, TEXT);
+            cv_text(x, 5, &FONT_XS, " played", MUTED);
         }
         for (i = 0; i < 5 && top + i < n; i++) {
             int id = base + top + i, on = id == ui.sel, hue;
@@ -1891,12 +2175,43 @@ static void draw_book(void)              /* five of the songs (or mixes) round t
                 cv_text(232 - text_w(&FONT_XS, lv), y + 18, &FONT_XS, lv, on ? MUTED : mixc(INK, MUTED, 11u));
             }
         }
-        if (part) {
+        if (part && ui.msg_until > ui.now) {
+            text_mid(120, 74, &FONT_B, ui.msg, HUE[4]);
+        } else if (part) {
             if (ui.now / 400u % 3u)
                 pill(6, 74, 74, 20, HUE[5]);
             text_mid(43, 76, &FONT_XS, "PLAY learn", ui.now / 400u % 3u ? INK : HUE[5]);
             text_mid(122, 76, &FONT_XS, playing ? "REC stop" : "REC hear", TEXT);
-            text_mid(198, 76, &FONT_XS, "HOME map", MUTED);
+            text_mid(196, 76, &FONT_XS, base == MIX0 ? "HOME lessons" : "HOME mixes", MUTED);
+        }
+        show(part ? 144 : 0);
+    }
+}
+
+static void draw_help(void)              /* every control, in one look */
+{
+    static const char *const H[9][2] = {{"PLAY", "go"}, {"HOME", "back, or the next tab"}, {"REC", "hear it again"}, {"SELECT", "move"},
+        {"OCT", "jump: a world, 5 songs, a part"}, {"PRESETS", "change the sound"}, {"SEL", "a song's own sound"},
+        {"SAVE", "make this sound its own"}, {"KNOB1-4", "what the screen says"}};
+    int st = plat_usb_host_state(), i, part;
+    for (part = 0; part < 2; part++) {
+        cv_begin(240, part ? 96 : 144, INK);
+        if (!part)
+            cv_text(8, 3, &FONT_B, "Controls", HUE[5]);
+        for (i = 0; i < 9; i++) {
+            int32_t y = 24 + i * 17 - (part ? 144 : 0);
+            if (y < -20 || y > 143)
+                continue;
+            cv_text(8, y, &FONT_XS, H[i][0], TEXT);
+            cv_text(66, y, &FONT_XS, H[i][1], MUTED);
+        }
+        if (part) {
+            pill(4, 38, 232, 54, RAISED);
+            cv_text(12, 41, &FONT_XS, "Your own keyboard", HUE[4]);
+            cv_text(12, 57, &FONT_XS, "MIDI IN jack: always on", TEXT);
+            i = cv_text(12, 73, &FONT_XS, "USB: ", TEXT);
+            i = cv_text(i, 73, &FONT_XS, st == USBH_CONNECTED ? "connected" : st == USBH_LOOKING ? "on, looking" : "off", st == USBH_CONNECTED ? GOOD_C : MUTED);
+            cv_text(i + 10, 73, &FONT_XS, st == USBH_OFF ? "SELECT right: on" : "SELECT left: off", MUTED);
         }
         show(part ? 144 : 0);
     }
@@ -1941,7 +2256,7 @@ static void draw_result(void)
         pill(8, 60, 72, 26, HUE[5]);
     text_mid(44, 65, &FONT_B, "PLAY next", ui.now / 400u % 3u ? INK : HUE[5]);
     text_mid(124, 65, &FONT_B, "REC again", TEXT);
-    text_mid(200, 65, &FONT_B, ui.sel >= SONG0 ? "HOME list" : "HOME map", MUTED);
+    text_mid(200, 65, &FONT_B, "HOME back", MUTED);
     show(144);
 }
 
@@ -1950,6 +2265,9 @@ void app_init(void)
 {
     eng_init();
     load();
+    ui.at[0] = SONG0;
+    ui.at[1] = MIX0;
+    ui.snd = ui.snd_id = -1;
     ui.sel = sv.last;
     if (sv.stars[ui.sel] && ui.sel + 1 < (int32_t)NLESSON)
         ui.sel++;                        /* switched on again: Hum waits at the next lesson */
@@ -1959,8 +2277,13 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t pkt;
     int port;
-    while (plat_midi_in(&pkt, &port))    /* (nothing listens to MIDI yet; the queue is kept empty) */
-        ;
+    while (plat_midi_in(&pkt, &port)) {
+        uint32_t st = pkt >> 8 & 0xF0u, d = pkt >> 16 & 127u;
+        if ((pkt >> 8 & 15u) == 9u || (st != 0x90u && st != 0x80u && !(st == 0xB0u && d >= 120u)) || mq_w - mq_r >= MQN)
+            continue;                    /* notes only, and not the drum channel's */
+        mq[mq_w % MQN] = pkt;
+        mq_w++;
+    }
     eng_render(lr, n, (float)master_q12 / 4096.0f * 8300000.0f);
 }
 void app_panic(void) { eng_kill(); }
@@ -1994,7 +2317,7 @@ static void lights(void)
         else
             dim = t;                     /* many at once: a hint, not an order */
     }
-    plat_lights(b, keys, 1u << B_HOME | 1u << B_REC | 1u << B_PLAY | (ui.scr == SC_STEP ? 0u : 1u << B_SEQ | 1u << B_ARP), dim, 2);
+    plat_lights(b, keys, 1u << B_HOME | 1u << B_REC | 1u << B_PLAY | 1u << B_GLO | (ui.scr == SC_STEP ? 0u : 1u << B_SEQ | 1u << B_ARP) | (ui.sel >= SONG0 ? 1u << B_SEL | 1u << B_SAVE : 0u), dim, 2);
 }
 
 void app_input_only(void) { input(); }
@@ -2015,6 +2338,8 @@ void app_frame(void)
         draw_map();
     else if (ui.scr == SC_BOOK)
         draw_book();
+    else if (ui.scr == SC_HELP)
+        draw_help();
     else if (ui.scr == SC_STEP)
         draw_step();
     else
@@ -2097,6 +2422,10 @@ int app_expect(const char *what, int *got)
 {
     if (!strncmp(what, "stars", 5))      /* starsN: lesson N's */
         *got = *star_of(atoi(what + 5) % NPLAY);
+    else if (!strcmp(what, "row"))
+        *got = (int)step_row();
+    else if (!strcmp(what, "sound"))
+        *got = tune_sound();
     else if (!strcmp(what, "screen"))
         *got = ui.scr;
     else if (!strcmp(what, "lesson"))
@@ -2142,7 +2471,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     else if (!strcmp(cmd, "goto"))
         go_to = atoi(a);
     else if (!strcmp(cmd, "oldsave"))    /* what a version without songs wrote: the save, less the end */
-        plat_store_save(OBJ_SAVE, &sv, sizeof sv - sizeof sv.more);
+        plat_store_save(OBJ_SAVE, &sv, atoi(a) ? offsetof(save_t, fav) : offsetof(save_t, more));   /* (1: 0.2's, songs but no sounds) */
     else if (!strcmp(cmd, "finish")) {   /* finish L: the bot plays lesson L through, pressing PLAY where it is asked */
         int l = atoi(a), was = bot, ms = 0;
         if (!bot)

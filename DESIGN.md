@@ -46,16 +46,10 @@ Beside the course: 31 songs (ids 32 and up: listen, waits for you, 60 %, full sp
 bass, chords, tune, tune with the band, faders). They keep their own stars, so the course's 96 stay reachable. A save
 from before them still opens.
 
-## Controls on the FM-1 (the same everywhere)
+## Controls on the FM-1
 
-| Control | Does |
-| --- | --- |
-| PLAY | go, next, again |
-| HOME | back |
-| REC | hear it again |
-| SELECT | move through the map, or pick |
-| SEQ, ARP | the songs, the mixes |
-| K1-K4 | whatever the screen labels them |
+SELECT moves, PLAY goes, HOME goes back (on a list: the next tab). REC hears it again, OCT jumps. A press always answers: a
+button with no job on a screen shows the list of controls. The README has the map (`tools/map.py` draws it).
 
 White keys are also the 16 steps of the beat grid: the FM-1 has exactly 16.
 

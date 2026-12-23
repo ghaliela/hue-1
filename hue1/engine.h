@@ -12,7 +12,8 @@ typedef struct {
     float gain;
 } patch_t;
 
-enum { P_KEYS, P_BELL, P_ORGAN, P_BASS, P_PLUCK, P_FLUTE, P_PAD, NPATCH };
+enum { P_KEYS, P_BELL, P_ORGAN, P_BASS, P_PLUCK, P_FLUTE, P_PAD,
+       P_PIANO, P_HARPSI, P_MARIMBA, P_BOX, P_STRINGS, P_BRASS, P_CLARINET, P_GUITAR, P_LEAD, NPATCH };
 extern const patch_t PATCH[NPATCH];
 extern const char *const PATCH_NAME[NPATCH];
 
