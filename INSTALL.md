@@ -2,7 +2,7 @@
 
 **Read this first.** HUE-1 has run in an FM-1 emulator with both flash chips the FM-1 is sold with. Version 0.2.1 also runs on one real FM-1, installed over the stock V15 firmware. Installing another firmware over HUE-1, and HUE-1 over another firmware, worked there too. Any firmware install can, in the worst case, leave an FM-1 that doesn't start. Install it only if you accept that.
 
-It replaces the FM-1's own firmware. Your sounds and songs from the original firmware may be lost, so save anything you care about first. You can put the original firmware back later (below).
+It replaces the FM-1's own firmware. Your sounds and songs from the original firmware may be lost, so save anything you care about first (sending your own songs to HUE-1 also uses flash that another firmware may have used). You can put the original firmware back later (below).
 
 ## Before you start
 

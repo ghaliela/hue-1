@@ -215,6 +215,21 @@ input[type="range"] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 #songs { display: block; }
 #songs section { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 22px; margin-bottom: 26px; }
 #songs h3 { grid-column: 1 / -1; }
+.send { margin: 0 12px 10px; max-width: 760px; display: grid; gap: 14px; }
+.sendrow { display: flex; flex-wrap: wrap; gap: 10px; grid-column: 1 / -1; }
+.filebtn { position: relative; cursor: pointer; }
+.filebtn input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.filebtn:focus-within { outline: 3px solid var(--text); outline-offset: 3px; }
+#send-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 16px; background: var(--raised); border-radius: 22px; padding: 18px 20px; }
+#send-form label { display: grid; gap: 4px; font-weight: 800; color: var(--muted); }
+#send-form input, #send-form select { width: 100%; min-width: 0; min-height: 46px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--ground); color: var(--text); box-shadow: inset 0 0 0 2px var(--line); }
+#send-about { grid-column: 1 / -1; }
+.btn:disabled { opacity: .45; cursor: default; }
+#send-status { font-weight: 800; }
+#send-status:empty, #send-free:empty, #send-list:empty { display: none; }
+#send-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 16px; }
+#send-list li { min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 800; }
+#send-free { color: var(--muted); }
 .source { margin: 30px 0 30px 12px; }
 .source a { color: var(--text); }
 .course h3 { font-size: 19px; margin: 0 0 4px 12px; }
@@ -348,11 +363,33 @@ input[type="range"] { width: 100%; height: 44px; margin: 0; accent-color: var(--
   <h2 class="part">Songs and mixes</h2>
   <p class="partnote">Listen, learn it slowly, then at full speed. A mix builds the drums, bass, chords and tune, then you balance them. On the FM-1, HOME steps from lessons to songs to mixes.</p>
   <div class="course" id="songs"></div>
+  <h2 class="part" id="own">Your own songs</h2>
+  <p class="partnote">Send up to eight MIDI files to your FM-1 over USB. The file stays on your computer: this page finds the tune, works out chords for the left hand, and hands both to the FM-1. It needs HUE-1 0.5 or newer on the FM-1, and Chrome or Edge on a computer.</p>
+  <div class="send">
+    <div class="sendrow">
+      <label class="btn main filebtn">Pick a MIDI file<input type="file" id="send-file" accept=".mid,.midi,audio/midi"></label>
+      <button class="btn" id="send-connect" type="button">Connect your FM-1</button>
+    </div>
+    <div id="send-form" hidden>
+      <label>Title <input id="send-title" type="text" maxlength="21" autocomplete="off"></label>
+      <label>Who made it <input id="send-by" type="text" maxlength="40" autocomplete="off"></label>
+      <label>The tune <select id="send-part"></select></label>
+      <label>Sound <select id="send-sound"></select></label>
+      <label>Length <select id="send-bars"><option value="8">8 bars</option><option value="16">16 bars</option><option value="24" selected>24 bars</option><option value="32">32 bars</option></select></label>
+      <p id="send-about"></p>
+      <div class="sendrow"><button class="btn" id="send-hear" type="button">Hear it</button><button class="btn main" id="send-go" type="button">Send to the FM-1</button></div>
+    </div>
+    <p id="send-status" role="status"></p>
+    <p id="send-free"></p>
+    <ol id="send-list" aria-label="Your songs on the FM-1"></ol>
+  </div>
   <p class="partnote source">Free and open source (MPL-2.0): <a href="https://github.com/ghaliela/hue-1">code, firmware file and install guide</a>.</p>
 </main>
 <svg id="bigstar" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.300l-5.900 3.200 1.200-6.600L2.500 9.300l6.600-.900z"/></svg>
 <script src="./learn.js" defer></script>
 <script src="./songs.js" defer></script>
+<script src="./songs-usb.js" defer></script>
+<script src="./send.js" defer></script>
 <script src="./device.js" type="module"></script>
 </body>
 </html>

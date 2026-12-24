@@ -9,8 +9,8 @@
 #define APP_BLOCK 256u
 #define APP_TOUCH                        /* velocity from the keys: soft and loud are lessons */
 
-enum { OBJ_SAVE, OBJ_PANEL, OBJ_BLE, OBJ_NOBJ };   /* OBJ_BLE: the radio's address, the computers and headphones it knows */
-#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u}
+enum { OBJ_SAVE, OBJ_PANEL, OBJ_BLE, OBJ_SONGS0, OBJ_SONGS1, OBJ_NOBJ };   /* OBJ_BLE: the radio's address, the computers and headphones it knows */
+#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDE000u, 0xDA000u, 0xD8000u}   /* (the last two: only written once a song is sent) */
 int hue_bt_on(void);
 #define APP_BLE_AT_BOOT hue_bt_on()      /* Bluetooth at power-on: only if the player left it on */
 
@@ -20,6 +20,8 @@ void app_panic(void);
 void app_ui_init(void);
 void app_frame(void);
 void app_input_only(void);
+#define APP_SYSEX                        /* songs from the web page: usong.h */
+int app_sysex(const uint8_t *p, uint32_t n);
 void app_say(const char *a, const char *b);
 
 #define APP_WEB                          /* web.c: the page's own calls */

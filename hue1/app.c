@@ -7,7 +7,9 @@
 #include "course.h"
 #include <stddef.h>
 #include "mixes.h"
-typedef struct { const char *name, *by; tune_t tune; uint8_t drums, level, sound; } song_t;   /* sound: the one it starts with.  drums: 0 a tick, 1 a beat, 2 a slow beat */
+typedef struct { const char *name, *by; tune_t tune; uint8_t drums, level, sound, bar; tune_t left; } song_t;
+/* sound: the one it starts with. drums: 0 a tick, 1 a beat, 2 a slow beat. bar: its length, in the tune's units. left: the
+ * left hand's chords, note 1 + root + 12 when minor, 0 nothing */
 #include "songs.h"
 #if __has_include("my_songs.h")
 #include "my_songs.h"                    /* the player's own, from songs/make.py --add: never published */
@@ -18,7 +20,9 @@ static const song_t SONGS[] = {SONG_ROWS MY_SONG_ROWS};
 #define NSONG ((int32_t)(sizeof SONGS / sizeof SONGS[0]))
 #define NMIX ((int32_t)(sizeof MIXES / sizeof MIXES[0]))
 /* one number for everything that can be played: 0..31 the lessons, 32.. the songs, 96.. the mixes */
-enum { SONG0 = 32, MIX0 = 96, NPLAY = 128 };
+enum { SONG0 = 32, USB0 = 88, MIX0 = 96, NPLAY = 128 };      /* USB0..: the songs sent from the web page */
+#include "usong.h"
+static const song_t *song(int id) { return id >= USB0 ? &us_song[id - USB0] : &SONGS[id - SONG0]; }
 #include "draw.c"
 
 #define SAVE_MAGIC 0x31455548u           /* "HUE1" */
@@ -33,7 +37,7 @@ typedef struct {
 static save_t sv;
 
 enum { SC_MAP, SC_STEP, SC_RESULT, SC_BOOK, SC_HELP, SC_LINK };
-enum { BT_ON = 1, BT_EARS = 2 };         /* Bluetooth on; and headphones to connect at power-on */
+enum { BT_ON = 1, BT_EARS = 2, SV_STAFF = 4 };       /* Bluetooth on; headphones to connect at power-on; songs as real notes */
 static struct {
     uint8_t scr;
     uint32_t keys, btn, hit, t0, now;         /* held; when the screen or step began; this pass */
@@ -46,6 +50,7 @@ static struct {
     int at[2];                           /* the song and the mix last looked at */
     int snd, snd_id;                     /* the sound picked for lesson, song or mix snd_id; -1: each step's own */
     int back;                            /* the screen under the help */
+    int one;                             /* DUO: the left hand plays one note a chord */
     uint32_t lag;                        /* ms the sound comes late: Bluetooth headphones playing; else 0 */
     int big;                             /* playing on a MIDI keyboard: the screen shows a piano */
 } ui;
@@ -67,6 +72,7 @@ static struct {                          /* the step being played */
     uint32_t in_t, note_t;
     uint8_t phrase[5];
     int plen, listen;
+    int ln, lgot;                        /* DUO: the left hand's place in its chords, and the notes of this one played, bit 0..2 */
     int pend, pend_step;                 /* EDIT: a melody note written once its step has passed */
     const char *fb;
     uint16_t fb_c;
@@ -216,7 +222,7 @@ static void load(void)
              && trk_ok(&sv.trk);
     if (sv.sound >= NPATCH)
         sv.sound = 0;
-    if (sv.bt > (BT_ON | BT_EARS))
+    if (sv.bt > (BT_ON | BT_EARS | SV_STAFF))
         sv.bt = 0;
     if (sv.lag > 50u)
         sv.lag = 0;
@@ -444,16 +450,16 @@ static uint32_t track_layers(int layer)  /* the layers up to this one, and those
 static const mix_t *mix;                 /* the mix being built, or 0 */
 static loop_t mix_loop;                  /* it, with its tune written in */
 static const uint8_t MARK[4] = {80, 70, 45, 75};     /* a good balance: drums, bass, chords, tune */
-_Static_assert(NLESSON <= SONG0 && sizeof SONGS / sizeof SONGS[0] <= MIX0 - SONG0 && sizeof MIXES / sizeof MIXES[0] <= NPLAY - MIX0, "the numbers of the lessons, songs and mixes overlap");
+_Static_assert(NLESSON <= SONG0 && sizeof SONGS / sizeof SONGS[0] <= USB0 - SONG0 && US_N <= MIX0 - USB0 && sizeof MIXES / sizeof MIXES[0] <= NPLAY - MIX0, "the numbers of the lessons, songs and mixes overlap");
 static int play_ok(int id)
 {
-    return (id >= 0 && id < (int)NLESSON) || (id >= SONG0 && id < SONG0 + NSONG) || (id >= MIX0 && id < MIX0 + NMIX);
+    return (id >= 0 && id < (int)NLESSON) || (id >= SONG0 && id < SONG0 + NSONG) || (id >= USB0 && id < USB0 + (int)US_N && us_at((uint32_t)(id - USB0))->used) || (id >= MIX0 && id < MIX0 + NMIX);
 }
-static const char *play_name(int id) { return id >= MIX0 ? MIXES[id - MIX0].name : id >= SONG0 ? SONGS[id - SONG0].name : LESSONS[id].name; }
+static const char *play_name(int id) { return id >= MIX0 ? MIXES[id - MIX0].name : id >= SONG0 ? song(id)->name : LESSONS[id].name; }
 /* ------------------------------------------------------------- the sound picked --- */
 static int own_sound(int id)
 {
-    return sv.fav[id - SONG0] ? sv.fav[id - SONG0] - 1 : id >= MIX0 ? MIXES[id - MIX0].sound : SONGS[id - SONG0].sound;
+    return sv.fav[id - SONG0] ? sv.fav[id - SONG0] - 1 : id >= MIX0 ? MIXES[id - MIX0].sound : song(id)->sound;
 }
 static void sound_pick(void)             /* another song starts with its own sound; the same one keeps what was picked */
 {
@@ -481,20 +487,27 @@ static void faders_off(void)
     eng_patch[CH_CHORD] = PATCH[P_PAD];
     eng_drums = 1.0f;
 }
+static lesson_t made;                    /* a song's or a mix's steps */
+static int is_song(void) { return ui.sel >= SONG0 && ui.sel < MIX0; }
+static void grow(void)                   /* a MIDI keyboard was played: a song goes on with both hands */
+{
+    if (!ui.big && is_song() && r.l == &made && song((int)ui.sel)->left.n)
+        made.n = 7;
+    ui.big = 1;
+}
 static const lesson_t *lesson_make(int id)
 {
     static step_t s[7];
-    static lesson_t l;
     static char intro[112];
     static uint8_t chords[8];
     uint32_t i, j, at;
     mix = 0;
     if (id < SONG0)
         return &LESSONS[id];
-    l.s = s;
-    l.name = play_name(id);
+    made.s = s;
+    made.name = play_name(id);
     if (id < MIX0) {
-        const song_t *g = &SONGS[id - SONG0];
+        const song_t *g = song(id);
         static const char *const END = ". Listen first. PRESETS changes the sound. PLAY when ready.";
         for (i = 0; g->by[i] && i < 45u; i++)
             intro[i] = g->by[i];
@@ -505,8 +518,11 @@ static const lesson_t *lesson_make(int id)
         s[1] = (step_t){S_SEQ, V_FALL, 0, 0, "One note at a time. It waits for you.", &g->tune, 0};
         s[2] = (step_t){S_SEQ, V_FALL, 60, 1, "Now slowly, with the pulse. A miss is fine, keep going.", &g->tune, 0};
         s[3] = (step_t){S_SEQ, V_FALL, 100, 1, "Full speed. You know this one.", &g->tune, 0};
-        l.n = 4;
-        return &l;
+        s[4] = (step_t){S_DUO, V_FALL, 0, 2, "Left hand now, below middle C. It waits for you.", &g->tune, 0};
+        s[5] = (step_t){S_DUO, V_FALL, 0, 0, "Both hands. It waits for you.", &g->tune, 0};
+        s[6] = (step_t){S_DUO, V_FALL, 60, 1, "Both hands, slowly in time.", &g->tune, 0};
+        made.n = ui.big && g->left.n ? 7 : 4;        /* (both hands need more keys than the FM-1 has) */
+        return &made;
     }
     mix = &MIXES[id - MIX0];
     loop_copy(&mix_loop, &mix->loop);
@@ -524,8 +540,8 @@ static const lesson_t *lesson_make(int id)
     /* (six new notes a second is no lesson: the band slows to 120 here, the mix itself does not) */
     s[5] = (step_t){S_SEQ, V_FALL, mix->loop.bpm > 120u ? 12000u / mix->loop.bpm : 100, 1, "Now with the whole band behind you.", &mix->tune, 0};
     s[6] = (step_t){S_MIX, V_MIX, 0, 0, "The mix. KNOB1 to KNOB4 bring each layer to its line. Keys mute it. PLAY when it sounds right.", 0, 0};
-    l.n = 7;
-    return &l;
+    made.n = 7;
+    return &made;
 }
 
 static uint32_t bass_mask(const int8_t *b)
@@ -537,6 +553,8 @@ static uint32_t bass_mask(const int8_t *b)
     return m;
 }
 static int32_t seq_start(int n);
+static void left_rests(void);
+static int32_t duo_at(void);
 static void seq_rests(void)              /* a tune's rests are not played: on to its next note */
 {
     const tune_t *t = r.s->p;
@@ -570,9 +588,14 @@ static int in_song(void)                 /* a song's own steps that are played: 
 {
     return ui.scr == SC_STEP && ui.sel >= SONG0 && ui.sel < MIX0 && r.s->type == S_SEQ;
 }
+static int in_duo(void) { return ui.scr == SC_STEP && is_song() && r.s->type == S_DUO; }
+static int staff(void)                   /* this step shows real notes */
+{
+    return (sv.bt & SV_STAFF) && ui.scr == SC_STEP && is_song();
+}
 static int parts(void)                   /* of about 16 notes */
 {
-    int n = SONGS[ui.sel - SONG0].tune.n;
+    int n = song((int)ui.sel)->tune.n;
     return n < 24 ? 1 : (n + 8) / 16;
 }
 static void practice_end(void)           /* practice is not scored, for better or worse */
@@ -588,19 +611,20 @@ static const step_t *practice(const step_t *s)       /* step s, or the part of i
 {
     const tune_t *t = s->p;
     int n = t->n, k = parts(), from;
-    if (pr.part > k)
-        pr.part = 0;
-    if (!pr.part && (!pr.speed || !s->b))
+    int part = s->type == S_SEQ ? pr.part : 0;       /* (both hands: the whole song) */
+    if (part > k)
+        part = pr.part = 0;
+    if (!part && (!pr.speed || s->b != 1u))
         return s;
     pr.cut = *t;
-    if (pr.part) {
-        from = (pr.part - 1) * n / k;
+    if (part) {
+        from = (part - 1) * n / k;
         pr.cut.t = t->t + from;
-        pr.cut.n = (uint8_t)(pr.part * n / k - from);
+        pr.cut.n = (uint8_t)(part * n / k - from);
     }
     pr.s = *s;
     pr.s.p = &pr.cut;
-    if (pr.speed && s->b)
+    if (pr.speed && s->b == 1u)
         pr.s.a = (uint8_t)pr.speed;
     pr.on = 1;
     pr.good = r.good;
@@ -614,14 +638,14 @@ static void step_enter(int i)
     practice_end();
     if (i != r.step)
         pr.speed = 0;                    /* (each step has its own) */
-    if (ui.sel >= SONG0 && ui.sel < MIX0 && s->type == S_SEQ)
+    if (is_song() && (s->type == S_SEQ || s->type == S_DUO))
         s = practice(s);
     demo_stop();
     eng_stop();
     eng_quiet();
     r.s = s;
     r.step = i;
-    r.n = r.slip = r.sel = 0;
+    r.n = r.slip = r.sel = r.ln = r.lgot = 0;
     r.wait = r.listen = 0;
     r.done_t = r.in_t = 0;
     r.acted = r.note_t = ui.t0 = ui.now;
@@ -675,10 +699,10 @@ static void step_enter(int i)
         for (j = 0; j < NDRUM; j++)
             work.drum[j] = 0;
         eng_start(&work, L_DRUM | L_CLICK, 0);
-    } else if (s->type == S_SEQ && s->b) {
+    } else if ((s->type == S_SEQ && s->b) || (s->type == S_DUO && s->b == 1u)) {
         work.bpm = (uint8_t)clamp((int32_t)(((const tune_t *)s->p)->bpm * (s->a ? s->a : 100u) / 100u), 20, 240);
-        if (ui.sel >= SONG0 && ui.sel < MIX0 && SONGS[ui.sel - SONG0].drums != 1u) {
-            int slow = SONGS[ui.sel - SONG0].drums == 2u;
+        if (is_song() && song((int)ui.sel)->drums != 1u) {
+            int slow = song((int)ui.sel)->drums == 2u;
             work.drum[D_KICK] = slow ? 0x0001u : 0;
             work.drum[D_SNARE] = slow ? 0x0100u : 0;
             work.drum[D_HAT] = BEAT4;
@@ -707,6 +731,13 @@ static void step_enter(int i)
         seq_rests();
         r.fall = s->b ? r.fall : (float)seq_start(r.n) - 6.0f;
     }
+    if (s->type == S_DUO) {
+        if (s->b == 2u)
+            r.n = ((const tune_t *)s->p)->n;
+        seq_rests();
+        left_rests();
+        r.fall = s->b == 1u ? r.fall : (float)duo_at() - 6.0f;
+    }
     sound_apply();
     if (s->demo)
         demo_start(s->demo);
@@ -731,9 +762,36 @@ static void go_map(void)
         ann_say(LESSONS[ui.sel].name, 0, ANN_NOW);
 }
 static int book_first(void) { return ui.sel >= MIX0 ? MIX0 : SONG0; }
-static int book_n(void) { return ui.sel >= MIX0 ? NMIX : NSONG; }
+static int book_n(void)
+{
+    int i, n = NSONG;
+    for (i = 0; i < (int)US_N; i++)
+        n += play_ok(USB0 + i);
+    return ui.sel >= MIX0 ? NMIX : n;
+}
+static int book_id(int k)                /* line k of the list */
+{
+    int id = book_first() + k;
+    if (ui.sel >= MIX0 || k < NSONG)
+        return id;
+    for (id = USB0, k -= NSONG; id < USB0 + (int)US_N; id++)
+        if (play_ok(id) && !k--)
+            return id;
+    return SONG0;
+}
+static int book_line(int id)
+{
+    int i, k = NSONG;
+    if (id >= MIX0 || id < USB0)
+        return id - book_first();
+    for (i = USB0; i < id; i++)
+        k += play_ok(i);
+    return k;
+}
 static void go_book(int id)              /* the list of songs, or of mixes, at this one */
 {
+    if (!play_ok(id))
+        id = SONG0;                      /* (it was taken out) */
     go_map();
     ui.sel = id;
     ui.at[id >= MIX0] = id;
@@ -758,19 +816,32 @@ static void lesson_start(int l)
     ui.scr = SC_STEP;
     step_enter(0);
 }
-static void lesson_end(void)
+static int stars_now(void)
 {
-    int all, pct, was = rank_of(star_sum()), tried = pr.on;
+    int all, pct, tried = pr.on;
     practice_end();
     all = r.good + r.miss;
     pct = tried ? 0 : all ? r.good * 100 / all : r.skip ? 0 : 100;    /* (ended in practice: one star) */
+    return pct >= 95 ? 3 : pct >= 80 ? 2 : 1;
+}
+static void bank(void)                   /* a song's tune is finished: its stars are kept, whatever becomes of the left hand */
+{
+    int n;
+    if (ui.scr != SC_STEP || !is_song() || r.step != 3 || !r.done_t || pr.on || (n = stars_now()) <= *star_of(ui.sel))
+        return;
+    *star_of(ui.sel) = (uint8_t)n;
+    save();
+}
+static void lesson_end(void)
+{
+    int was = rank_of(star_sum());
+    ui.stars = stars_now();
     demo_stop();
     if (ui.sel != (int32_t)NLESSON - 1 && !mix) {    /* (a finished track or mix plays on under its stars) */
         eng_stop();
         eng_quiet();
     }
     eng_patch[CH_GUIDE] = PATCH[P_BELL];
-    ui.stars = pct >= 95 ? 3 : pct >= 80 ? 2 : 1;
     ui.best = *star_of(ui.sel);
     if (ui.stars > ui.best)
         *star_of(ui.sel) = (uint8_t)ui.stars;
@@ -785,15 +856,18 @@ static void lesson_end(void)
 }
 static void next_step(void)
 {
-    if (r.step + 1 < r.l->n)
+    if (r.step + 1 < r.l->n) {
+        bank();
         step_enter(r.step + 1);
-    else
+    } else
         lesson_end();
 }
 
 /* ----------------------------------------------------------- what to light --- */
 static const tnote_t *seq_note(void) { return &((const tune_t *)r.s->p)->t[r.n]; }
 static int waited(void) { return ui.now - r.acted > 6000u; }   /* stuck a while: help */
+static int tells(void) { return !staff() || r.slip || waited(); }      /* reading: no light until it is needed */
+static int duo_right(void);
 static uint32_t targets(void)
 {
     const step_t *s = r.s;
@@ -812,7 +886,8 @@ static uint32_t targets(void)
     case S_ZONE: return s->b ? RIGHT : LEFT;
     case S_EAR: return demo.t || r.wait ? 0 : LEFT | RIGHT;
     case S_KEY: return s->b && !r.slip && !waited() ? 0 : pc_keys(((const uint8_t *)s->p)[r.n]);
-    case S_SEQ: return r.n < ((const tune_t *)s->p)->n ? 1u << (seq_note()->note - KEY0) : 0;
+    case S_SEQ: return r.n < ((const tune_t *)s->p)->n && tells() ? 1u << (seq_note()->note - KEY0) : 0;
+    case S_DUO: return duo_right() && tells() ? 1u << (seq_note()->note - KEY0) : 0;
     case S_CHORD: return chord_keys(((const uint8_t *)s->p)[r.n]);
     case S_JAM: return s->b && (eng_pos() >> 13 & 1) ? 0 : safe_keys();   /* two bars of 16 x 256 */
     case S_ECHO:
@@ -925,6 +1000,7 @@ static void seq_key(uint32_t k)
     if (e < -260)
         return;                          /* (before its time: practice, not a mistake) */
     if (KEY0 + k == seq_note()->note) {
+        r.slip = 0;
         if (e < 200)
             learn_late(e);
         good(e > -90 && e < 90 ? "Perfect" : e < 0 ? "A bit early" : "A bit late");
@@ -933,6 +1009,140 @@ static void seq_key(uint32_t k)
     } else {
         feedback("Other key", SOFT_C);
     }
+}
+/* ---- both hands: the tune above middle C, a chord below it. Each hand has its own place, r.n and r.ln */
+#define SPLIT 60
+static const tune_t *left(void) { return &song((int)ui.sel)->left; }
+static int32_t left_start(int n)
+{
+    const tune_t *t = left();
+    int32_t s = 0;
+    int i;
+    for (i = 0; i < n; i++)
+        s += t->t[i].len * 2;
+    return s;
+}
+static void left_rests(void)
+{
+    const tune_t *t = left();
+    while (r.ln < t->n && !t->t[r.ln].note)
+        r.ln++;
+}
+static int left_note(int code, int i)    /* the chord's notes from the lowest up, E2 to A#3: under the split */
+{
+    int root = 40 + (code - 1 - 40 % 12 + 24) % 12;      /* E2 .. D#3 */
+    return root + (i == 0 ? 0 : i == 1 ? 4 - (code > 12) : 7);
+}
+static int up(void)                      /* 12 when the tune would reach under the split: the right hand plays it an octave up */
+{
+    const tune_t *t = &song((int)ui.sel)->tune;
+    int i;
+    for (i = 0; i < t->n; i++)
+        if (t->t[i].note && t->t[i].note < SPLIT)
+            return 12;
+    return 0;
+}
+static int32_t duo_at(void)              /* waiting: the step of the next thing to play */
+{
+    int32_t a = r.n < ((const tune_t *)r.s->p)->n ? seq_start(r.n) : 1 << 30, b = r.ln < left()->n ? left_start(r.ln) : 1 << 30;
+    int32_t m = a < b ? a : b;
+    return m == 1 << 30 ? left_start(left()->n) : m;
+}
+static int duo_right(void) { return r.n < ((const tune_t *)r.s->p)->n && (r.s->b == 1u || seq_start(r.n) == duo_at()); }
+static int duo_left(void) { return r.ln < left()->n && (r.s->b == 1u || left_start(r.ln) == duo_at()); }
+static void left_next(void)
+{
+    r.ln++;
+    r.lgot = 0;
+    left_rests();
+}
+static void duo_key(int note)
+{
+    int timed = r.s->b == 1u, i, code;
+    int32_t e;
+    if (note >= SPLIT) {
+        if (!duo_right()) {
+            if (!timed && r.s->b != 2u)
+                feedback("Left hand first", SOFT_C);
+            return;
+        }
+        e = timed ? pos_ms() - seq_start(r.n) * ms_per_step() : 0;
+        if (e < -260)
+            return;
+        if (note % 12 != seq_note()->note % 12) {
+            if (timed)
+                feedback("Other key", SOFT_C);
+            else
+                oops("Follow the light");
+            return;
+        }
+        if (timed && e < 200)
+            learn_late(e);
+        good(!timed ? 0 : e > -90 && e < 90 ? "Perfect" : e < 0 ? "A bit early" : "A bit late");
+        r.slip = 0;
+        r.n++;
+        seq_rests();
+        return;
+    }
+    if (!duo_left())
+        return;                          /* (more left hand than asked for is no mistake) */
+    if (timed && pos_ms() - left_start(r.ln) * ms_per_step() < -260)
+        return;
+    code = left()->t[r.ln].note;
+    for (i = 0; i < 3; i++)
+        if (left_note(code, i) % 12 == note % 12)
+            break;
+    if (i == 3 || (ui.one && i)) {
+        if (timed)
+            feedback("Other key", SOFT_C);
+        else
+            oops(ui.one ? "The lowest note" : "Look at the chord");
+        return;
+    }
+    r.lgot |= 1 << i;
+    if (r.lgot == (ui.one ? 1 : 7)) {
+        good(0);
+        r.slip = 0;
+        left_next();
+    }
+}
+static void duo_run(void)
+{
+    const tune_t *t = r.s->p;
+    int timed = r.s->b == 1u;
+    float want = timed ? (float)(pos_ms() * 16 / ms_per_step()) / 16.0f : (float)duo_at();
+    int32_t end;
+    r.fall = timed ? want : r.fall + (want - r.fall) * 0.22f;
+    if (!timed && r.n >= t->n && r.ln >= left()->n)
+        step_done();
+    if (!timed || r.done_t)
+        return;
+    while (r.n < t->n && pos_ms() - seq_start(r.n) * ms_per_step() > 300) {
+        oops("Keep going");
+        r.n++;
+        seq_rests();
+    }
+    while (r.ln < left()->n && pos_ms() - left_start(r.ln) * ms_per_step() > 450) {      /* (a chord takes a moment more) */
+        oops("Keep going");
+        left_next();
+    }
+    end = left_start(left()->n) > seq_start(t->n) ? left_start(left()->n) : seq_start(t->n);
+    if (r.n >= t->n && r.ln >= left()->n && eng_pos() > end * 256)
+        step_done();
+}
+static uint64_t duo_keys(void)           /* what to press now, bit 0 = C2 of the drawn piano */
+{
+    uint64_t m = 0;
+    int i;
+    if (r.done_t || !tells())
+        return 0;
+    if (duo_right())
+        m |= 1ull << (seq_note()->note + up() - 36);
+    if (duo_left())
+        for (i = 0; i < (ui.one ? 1 : 3); i++)
+            if (!(r.lgot >> i & 1))
+                m |= 1ull << (left_note(left()->t[r.ln].note, i) - 36);
+    return m;
 }
 static void seq_run(void)
 {
@@ -1124,6 +1334,7 @@ static void key_down(uint32_t k, uint32_t vel)
         }
         break;
     case S_SEQ: seq_key(k); break;
+    case S_DUO: duo_key(midi_play ? midi_play : note); break;
     case S_JAM:
         if (eng_pos() < 0)
             break;
@@ -1205,6 +1416,7 @@ static int ears_busy(void);
 static void link_turn(int e, int32_t d);
 static void leave(void)                  /* HOME: back to the list this came from; there, the next tab */
 {
+    bank();
     keep();
     if (ui.scr == SC_LINK)
         link_close();
@@ -1221,6 +1433,7 @@ static void leave(void)                  /* HOME: back to the list this came fro
 }
 static void jump(int d)                  /* OCT in a lesson: a part back, or on */
 {
+    bank();
     keep();
     if (r.step + d >= r.l->n) {
         leave();
@@ -1242,7 +1455,9 @@ static void press_play(void)
     if (ui.scr == SC_MAP || ui.scr == SC_BOOK) {
         lesson_start(ui.sel);
     } else if (ui.scr == SC_RESULT) {
-        if (play_ok(ui.sel + 1))
+        if (ui.sel >= SONG0 && book_line((int)ui.sel) + 1 < book_n())
+            lesson_start(book_id(book_line((int)ui.sel) + 1));
+        else if (ui.sel < SONG0 && play_ok(ui.sel + 1))
             lesson_start(ui.sel + 1);
         else if (ui.sel >= SONG0)
             go_book(book_first());
@@ -1298,7 +1513,7 @@ static void press_rec(void)
         eng_stop();
         eng_quiet();
         if (!on && ui.sel < MIX0) {
-            demo_start(&SONGS[ui.sel - SONG0].tune);
+            demo_start(&song((int)ui.sel)->tune);
         } else if (!on) {
             lesson_make(ui.sel);
             eng_patch[CH_MEL] = PATCH[tune_sound()];
@@ -1332,7 +1547,7 @@ static void press_rec(void)
         demo_start(r.s->p);
     } else if (r.s->demo) {
         demo_start(r.s->demo);
-    } else if (r.s->type == S_TAP || r.s->type == S_SEQ || (r.s->type == S_CHORD && r.s->b)) {
+    } else if (r.s->type == S_TAP || r.s->type == S_SEQ || r.s->type == S_DUO || (r.s->type == S_CHORD && r.s->b)) {
         step_enter(r.step);              /* in time: from the top */
     }
 }
@@ -1378,7 +1593,7 @@ static void turn(int e, int32_t d)
         return;
     }
     if (ui.scr == SC_BOOK) {
-        int id = clamp(ui.sel + (d > 0 ? 1 : -1), book_first(), book_first() + book_n() - 1);
+        int id = book_id(clamp(book_line((int)ui.sel) + (d > 0 ? 1 : -1), 0, book_n() - 1));
         if (id != ui.sel)
             go_book(id);
         return;
@@ -1386,12 +1601,26 @@ static void turn(int e, int32_t d)
     if (ui.scr != SC_STEP)
         return;
     r.acted = ui.now;
-    if (in_song() && r.done_t && !pr.on)
+    if (is_song() && k == 3) {           /* the notes fall, or stand on a staff */
+        sv.bt ^= SV_STAFF;
+        dirty();
+        ui.dirty_b = 0;
+        say(sv.bt & SV_STAFF ? "Real notes" : "Falling notes");
+        return;
+    }
+    if ((in_song() || in_duo()) && r.done_t && !pr.on)
         return;                          /* (just finished: its stars are on their way) */
-    if (in_song() && k == 0) {
+    if (in_duo() && k == 2) {
+        ui.one = d < 0;
+        r.lgot = 0;
+        ui.dirty_b = 0;
+        say(ui.one ? "Left hand: one note" : "Left hand: whole chords");
+    } else if (in_duo() && k == 1) {
+        say("The whole song here");
+    } else if ((in_song() || in_duo()) && k == 0) {
         int own = r.l->s[r.step].a;      /* 60 or 100 */
         char t[16] = "Speed ";
-        if (!s->b) {
+        if (s->b != 1u) {
             say("It waits for you here");
             return;
         }
@@ -1561,7 +1790,7 @@ static int midi_run(void)                /* 1: a key went down or up */
             key_down((uint32_t)k, v);
             midi_play = 0;
             ui.keys |= 1u << k;          /* (heard already: not again below) */
-            ui.big = 1;
+            grow();
         }
     }
     if (mq_lost) {
@@ -1673,7 +1902,7 @@ static void bt_set(int on)
         return;
     }
 #endif
-    sv.bt = on ? sv.bt | BT_ON : 0;
+    sv.bt = on ? sv.bt | BT_ON : sv.bt & SV_STAFF;
     dirty();
     if (on) {
         plat_ble_enable(1);
@@ -1836,7 +2065,7 @@ static void input(int all)
     } else if (ui.scr == SC_STEP && (hit & (1u << B_OCTDN | 1u << B_OCTUP))) {
         jump(hit >> B_OCTUP & 1u ? 1 : -1);
     } else if (ui.scr == SC_BOOK && (hit & (1u << B_OCTDN | 1u << B_OCTUP))) {
-        go_book(clamp(ui.sel + (hit >> B_OCTUP & 1u ? 5 : -5), book_first(), book_first() + book_n() - 1));
+        go_book(book_id(clamp(book_line((int)ui.sel) + (hit >> B_OCTUP & 1u ? 5 : -5), 0, book_n() - 1)));
     } else if (ui.scr == SC_MAP && (hit & (1u << B_OCTDN | 1u << B_OCTUP))) {
         d = hit >> B_OCTUP & 1u ? 1 : -1;            /* a world at a time */
         ui.sel = clamp((ui.sel / 4 + d) * 4, 0, (int32_t)NLESSON - 4);
@@ -1871,6 +2100,27 @@ static void monkey_poke(uint32_t odds)
         static const uint8_t ST[4] = {0x90, 0x90, 0x80, 0xB0};
         for (i = 0; i < c && mq_w - mq_r < MQN; i++, mq_w++)
             mq[mq_w % MQN] = (uint32_t)ST[mk(4)] << 8 | mk(128) << 16 | mk(128) << 24;
+    }
+    if (!mk(odds * 4u)) {                /* songs over the cable: whole, damaged, out of order, for any place */
+        uint8_t f[160] = {0x7D, 0x48, 0x55, (uint8_t)(mk(5) ? 5u : 1u + mk(8)), (uint8_t)mk(mk(9) ? 8 : 128)};
+        uint32_t i, n = 7, sum = 0, len = US_HEAD + 2u * (30u + 8u);
+        if (!mk(3)) {
+            for (i = 0; i < len; i++)
+                us_in[i] = 0;
+            us_in[0] = (uint8_t)(40u + mk(80)), us_in[2] = 8, us_in[4] = 1, us_in[5] = (uint8_t)mk(NPATCH), us_in[6] = 30, us_in[8] = 8, us_in[9] = 'A';
+            for (i = 0; i < 38u; i++)
+                us_in[US_HEAD + 2u * i] = (uint8_t)(i < 30u ? (mk(6) ? 53u + mk(27) : 0u) : mk(25)), us_in[US_HEAD + 2u * i + 1u] = (uint8_t)(1u + mk(8));
+            if (!mk(3))
+                us_in[mk(len)] = (uint8_t)mk(128);
+            us_len = us_have = len;
+        }
+        for (i = 0; i < us_have; i++)
+            sum = (sum * 3u + us_in[i]) & 0x3FFFu;
+        f[5] = (uint8_t)(sum & 127u), f[6] = (uint8_t)(sum >> 7);
+        if (!mk(4))
+            for (n = 1u + mk(sizeof f), i = 4; i < n; i++)
+                f[i] = (uint8_t)mk(128);
+        (void)app_sysex(f, n);
     }
     if (!mk(8))                          /* the audio interrupt, between any two lines */
         app_render(blk, APP_BLOCK, mk(4097));
@@ -1917,6 +2167,8 @@ static void step_run(void)               /* what happens by itself */
         tap_run();
     else if (s->type == S_SEQ)
         seq_run();
+    else if (s->type == S_DUO)
+        duo_run();
     else if (s->type == S_JAM && eng_pos() >= (int32_t)s->a * 4096) {
         int want = s->b ? s->a / 2 : s->a;           /* a note for each bar played is a solo; more is welcome, not scored */
         r.good += r.sel < want ? r.sel : want;
@@ -2135,15 +2387,21 @@ static void pic_taps(void)
     }
 }
 
-static void pic_fall(void)
+static int32_t seq_len(const tune_t *t)
 {
-    const tune_t *t = r.s->type == S_SEQ ? r.s->p : r.s->demo;
-    float at = r.fall;
+    int32_t s = 0;
     int i;
-    int32_t st = 0;
-    if (r.s->type != S_SEQ)
+    for (i = 0; i < t->n; i++)
+        s += t->t[i].len * 2;
+    return s;
+}
+/* the step on the line now: the learner's, or the guide's while it plays */
+static float fall_at(const tune_t *t)
+{
+    float at = r.fall;
+    if (r.s->type != S_SEQ && r.s->type != S_DUO)
         at = demo.t ? (float)0 : -6.0f;
-    if (r.s->type != S_SEQ && demo.t && demo.i) {    /* the guide plays: the notes fall as it does */
+    if (r.s->type != S_SEQ && r.s->type != S_DUO && demo.t && demo.i) {    /* the guide plays: the notes fall as it does */
         int j;
         float len = (float)t->t[demo.i - 1].len * 2.0f, ms = fm_maxf((float)(t->t[demo.i - 1].len * 30000u / t->bpm), 1.0f);
         for (j = 0; j < demo.i - 1; j++)
@@ -2151,6 +2409,23 @@ static void pic_fall(void)
         at += demo.tail ? len : len * (1.0f - fm_clampf((float)(int32_t)(demo.next - ui.now) / ms, 0.0f, 1.0f));
         at -= (float)(demo.tail ? (int32_t)(demo.next - ui.now) : (int32_t)ui.lag) * (float)t->bpm / 15000.0f;   /* (as heard) */
     }
+    return at;
+}
+static void count_in(void)               /* 4 3 2 1 */
+{
+    char n[4];
+    if (eng_pos() >= 0)
+        return;
+    put_int(n, (-(eng_pos() >> 8) + 3) / 4);
+    text_mid(36, 50, &FONT_L, n, TEXT);
+}
+#include "staff.h"
+static void pic_fall(void)
+{
+    const tune_t *t = r.s->type == S_SEQ ? r.s->p : r.s->demo;
+    float at = fall_at(t);
+    int i;
+    int32_t st = 0;
     for (i = 0; i < 16; i++)
         cv_rect(i * 15 + 7, 18, 1, 114, RGB(20, 23, 44));
     for (i = 0; i < t->n; i++) {
@@ -2170,11 +2445,31 @@ static void pic_fall(void)
     }
     cv_rect(0, 132, 240, 12, INK);
     cv_rect(0, 132, 240, 2, EDGE);
-    if (r.s->type == S_SEQ && r.s->b && eng_pos() < 0) {
-        char n[4];
-        put_int(n, (-(eng_pos() >> 8) + 3) / 4);
-        text_mid(36, 50, &FONT_L, n, TEXT);
+    if (r.s->type == S_SEQ && r.s->b)
+        count_in();
+}
+static void pic_duo(void)                /* both hands fall on a whole piano */
+{
+    const tune_t *t = r.s->p, *l = left();
+    int32_t st = 0, sh = up();
+    int i, k;
+    cv_rect(12 + 2 * 42 - 1, 18, 1, 114, EDGE);      /* middle C: the hands' border */
+    for (i = 0; i < t->n && r.s->b != 2u; i++) {
+        int n = t->t[i].note;
+        if (n && i >= r.n)
+            lane(big_x(n + sh), st, t->t[i].len, 7, HUE[n % 12], i == r.n && duo_right());
+        st += t->t[i].len * 2;
     }
+    for (i = 0, st = 0; i < l->n; i++) {
+        int code = l->t[i].note;
+        for (k = 0; code && i >= r.ln && k < (ui.one ? 1 : 3); k++)
+            lane(big_x(left_note(code, k)), st, l->t[i].len, 7, HUE[left_note(code, k) % 12], i == r.ln && duo_left());
+        st += l->t[i].len * 2;
+    }
+    cv_rect(0, 132, 240, 12, INK);
+    cv_rect(0, 132, 240, 2, EDGE);
+    if (r.s->b == 1u)
+        count_in();
 }
 
 static void pic_fm(void)                 /* the hidden wheel shakes the one you hear; its height draws the wave */
@@ -2274,8 +2569,10 @@ static void picture(void)
 {
     const step_t *s = r.s;
     float sing = fm_clampf(eng_level * 1.8f, 0.0f, 1.0f);
-    switch (s->type == S_TAP ? 100 : s->type == S_SEQ ? V_FALL : (int)s->vis) {
+    switch (s->type == S_TAP ? 100 : staff() && s->vis == V_FALL ? 101 : s->type == S_DUO ? 102 : s->type == S_SEQ ? V_FALL : (int)s->vis) {
     case 100: pic_taps(); break;
+    case 101: pic_staff(); break;
+    case 102: pic_duo(); break;
     case V_HUM: hum(120.0f, 88.0f, 36.0f, note_c(), sing, 1, ui.now); break;
     case V_HILO:
         sine_wave(52, 20.0f, 2.0f, -(float)(ui.now % 2000u) / 2000.0f, HUE[5]);
@@ -2338,6 +2635,10 @@ static void picture(void)
     case V_FALL: pic_fall(); break;
     default: scope(82, 58, note_c()); break;
     }
+    if (is_song() && s->vis == V_FALL && ui.now - ui.t0 < 6000u) {
+        const char *t = staff() ? "KNOB4 falling notes" : "KNOB4 real notes";
+        cv_text(236 - text_w(&FONT_XS, t), 15, &FONT_XS, t, MUTED);
+    }
     if (s->type == S_EAR) {              /* the two answers, over the two halves */
         static const char *const A[3][2] = {{"Lower", "Higher"}, {"Softer", "Louder"}, {"Sad", "Bright"}};
         int ask = !demo.t && !r.wait;
@@ -2375,12 +2676,12 @@ static void header(void)                 /* the lesson's steps as a line of bead
         pill(8 + i * 22, 6, 18, 6, i < r.step || r.done_t ? HUE[5] : i == r.step ? TEXT : RAISED);
     if (s->type == S_FREE || s->type == S_ZONE || s->type == S_EAR || s->type == S_KEY || s->type == S_CHORD || s->type == S_ECHO)
         need = s->a;
-    else if (s->type == S_SEQ)
-        need = ((const tune_t *)s->p)->n;
+    else if (s->type == S_SEQ || s->type == S_DUO)
+        need = s->type == S_DUO && s->b == 2u ? left()->n : ((const tune_t *)s->p)->n;
     if (need) {
         char t[12];
         uint32_t j = 0;
-        put_int(t, r.n);
+        put_int(t, s->type == S_DUO && s->b == 2u ? r.ln : r.n);
         while (t[j])
             j++;
         t[j++] = '/';
@@ -2390,15 +2691,14 @@ static void header(void)                 /* the lesson's steps as a line of bead
 }
 
 /* a piano of 61 keys (C2 .. C7) at y, for someone playing on one: where the wanted notes are, and what is held */
-static void piano(int32_t y, uint32_t target)
+static void piano(int32_t y, uint64_t target)     /* target: bit 0 = C2 */
 {
-    int n, pass, few = bits(target) <= 3;
+    int n, pass, few = bits((uint32_t)target) + bits((uint32_t)(target >> 32)) <= 4;
     uint32_t pulse = (uint32_t)(8.0f + 7.0f * fm_sin_turns((float)(ui.now % 700u) / 700.0f));
     for (pass = 0; pass < 2; pass++)
         for (n = 36; n <= 96; n++) {
-            static const int8_t AT[12] = {0, 4, 6, 10, 12, 18, 22, 24, 28, 30, 34, 36};    /* left edges in an octave of 42 */
-            int black = white_of(n) < 0, want = n >= KEY0 && n < KEY0 + (int)NKEYS && (target >> (n - KEY0) & 1u);
-            int32_t x = 12 + (n / 12 - 3) * 42 + AT[n % 12];
+            int black = white_of(n) < 0, want = (int)(target >> (n - 36) & 1u);
+            int32_t x = big_x(n) - 2;
             uint16_t c = black ? RGB(24, 26, 44) : RGB(186, 190, 214);
             if (black != pass)
                 continue;
@@ -2422,9 +2722,11 @@ static void piano(int32_t y, uint32_t target)
         text_mid(12 + 2 * 42 + 2, y + 31, &FONT_XS, "C4", MUTED);
 }
 
+#define ON_PIANO(m) ((uint64_t)(m) << (KEY0 - 36))    /* the FM-1's keys on it */
 static void draw_step(void)
 {
     const step_t *s = r.s;
+    uint64_t duo = in_duo() ? duo_keys() : 0;
     int32_t row = step_row();
     uint32_t tg = targets(), sig, i;
     int waits = s->type == S_SAY || s->type == S_EDIT || s->type == S_MIX || (s->type == S_GRID && !s->p);
@@ -2435,13 +2737,13 @@ static void draw_step(void)
         uint32_t t = ui.now - r.fb_t;
         int32_t w = text_w(&FONT_B, r.fb) + 20, y = (s->vis == V_WHEEL ? 74 : s->type == S_TAP && ((const tap_t *)s->p)->lanes > 1u ? 62 : 30) - (int32_t)(t < 160u ? 0u : (t - 160u) / 90u);
         /* beside what falls, never over it */
-        int32_t x = s->type == S_SEQ || (s->type == S_TAP && ((const tap_t *)s->p)->lanes == 1u) ? 4 + w / 2 : 120;
+        int32_t x = s->type == S_SEQ || s->type == S_DUO || (s->type == S_TAP && ((const tap_t *)s->p)->lanes == 1u) ? 4 + w / 2 : 120;
         pill(x - w / 2, y, w, 22, r.fb_c);
         text_mid(x, y + 3, &FONT_B, r.fb, INK);
     }
     show(0);
     /* the lower strip: the words, then the keys or the knobs; only when something in it changed */
-    sig = tg * 31u + ui.keys * 131u + (ui.big ? 977u + midi_sum() + (tg ? ui.now / 40u : 0u) : 0u) + (uint32_t)row * 17u + (uint32_t)(r.done_t != 0) * 7u + (ui.msg_until > ui.now ? 3u : 0u)
+    sig = (uint32_t)duo * 41u + (uint32_t)(duo >> 32) * 43u + (duo ? ui.now / 40u * 47u : 0u) + tg * 31u + ui.keys * 131u + (ui.big ? 977u + midi_sum() + (tg ? ui.now / 40u : 0u) : 0u) + (uint32_t)row * 17u + (uint32_t)(r.done_t != 0) * 7u + (ui.msg_until > ui.now ? 3u : 0u)
           + (tg ? ui.now / 60u * 977u : 0u) + (row >= 0 ? (uint32_t)(eng_pos() >> 8 & 15) * 1009u : 0u) + (uint32_t)r.sel * 53u + (uint32_t)r.step * 7919u
           + (waits ? ui.now / 400u * 13u : 0u) + 1u;
     for (i = 0; s->type == S_KNOB && i < s->a; i++)
@@ -2454,6 +2756,10 @@ static void draw_step(void)
         text_mid(120, 14, &FONT_B, ui.msg, HUE[4]);
     else
         para(8, 0, waits ? 224 : 226, 16, &FONT_S, s->txt, TEXT, 1);
+    if (in_duo()) {
+        const char *t = ui.one ? "KNOB3 one note" : "KNOB3 chords";
+        cv_text(232 - text_w(&FONT_XS, t), 33, &FONT_XS, t, ui.one ? HUE[4] : MUTED);
+    }
     if (in_song()) {
         char t[24] = "KNOB2 whole song";
         uint32_t j;
@@ -2467,8 +2773,11 @@ static void draw_step(void)
         }
         if (parts() > 1)
             cv_text(232 - text_w(&FONT_XS, t), 33, &FONT_XS, t, pr.part ? HUE[4] : MUTED);
-        if (s->b) {
+    }
+    if (in_song() || in_duo()) {
+        if (s->b == 1u) {
             char v[20] = "KNOB1 speed ";
+            uint32_t j;
             put_int(v + 12, s->a);
             for (j = 12; v[j]; j++)
                 ;
@@ -2509,8 +2818,10 @@ static void draw_step(void)
             pill(i * 60 + 2, 58, 56, 34, off ? EDGE : RAISED);
             text_mid(i * 60 + 30, 67, &FONT_XS, off ? "unmute" : "mute", off ? TEXT : MUTED);
         }
+    } else if (s->type == S_DUO) {
+        piano(48, duo);
     } else if (ui.big && row < 0) {
-        piano(48, tg);
+        piano(48, ON_PIANO(tg));
     } else {
         int quiz = s->type == S_KEY && s->b && !tg;
         uint16_t tint = DRUM_C[s->type == S_EDIT && s->a == 1 ? 0 : r.sel & 3];
@@ -2623,7 +2934,7 @@ static void draw_map(void)
         text_mid(211, 29, &FONT_XS, "PLAY", INK);
     }
     if (ui.big)
-        piano(52, 0);
+        piano(52, ON_PIANO(0));
     else
         keyboard(52, 0, ui.keys, KB_NOTES, ui.now, 0, 0, -1);
     show(144);
@@ -2632,11 +2943,11 @@ static void draw_map(void)
 static void draw_book(void)              /* five of the songs (or mixes) round the one picked, in two strips */
 {
     static const char *const LEVEL[4] = {"", "easy", "medium", "hard"};
-    int base = book_first(), n = book_n(), at = ui.sel - base, top = clamp(at - 2, 0, n > 5 ? n - 5 : 0), i, k, part, got = 0;
+    int base = book_first(), n = book_n(), at = book_line((int)ui.sel), top = clamp(at - 2, 0, n > 5 ? n - 5 : 0), i, k, part, got = 0;
     int playing = demo.t || eng_running();
     char b[8];
     for (i = 0; i < n; i++)
-        got += *star_of(base + i) > 0;
+        got += *star_of(book_id(i)) > 0;
     for (part = 0; part < 2; part++) {
         cv_begin(240, part ? 96 : 144, INK);
         if (!part) {
@@ -2648,10 +2959,10 @@ static void draw_book(void)              /* five of the songs (or mixes) round t
             cv_text(x, 5, &FONT_XS, " played", MUTED);
         }
         for (i = 0; i < 5 && top + i < n; i++) {
-            int id = base + top + i, on = id == ui.sel, hue;
+            int id = book_id(top + i), on = id == ui.sel, hue;
             int32_t y = 36 + i * 36 - (part ? 144 : 0);
-            const char *by = base == MIX0 ? MIXES[id - MIX0].style : SONGS[id - SONG0].by;
-            const tune_t *t = base == MIX0 ? &MIXES[id - MIX0].tune : &SONGS[id - SONG0].tune;
+            const char *by = base == MIX0 ? MIXES[id - MIX0].style : song(id)->by;
+            const tune_t *t = base == MIX0 ? &MIXES[id - MIX0].tune : &song(id)->tune;
             if ((i >= 3) != part)
                 continue;
             for (k = 0; !t->t[k].note; k++)
@@ -2668,7 +2979,7 @@ static void draw_book(void)              /* five of the songs (or mixes) round t
             for (k = 0; k < 3; k++)
                 star(203.0f + 12.0f * (float)k, (float)y + 10.0f, 5.0f, k < *star_of(id) ? HUE[4] : mixc(INK, C_WHITE, 3u));
             if (base == SONG0) {
-                const char *lv = LEVEL[SONGS[id - SONG0].level];
+                const char *lv = LEVEL[song(id)->level];
                 cv_text(232 - text_w(&FONT_XS, lv), y + 18, &FONT_XS, lv, on ? MUTED : mixc(INK, MUTED, 11u));
             }
         }
@@ -2817,6 +3128,7 @@ void app_init(void)
 {
     eng_init();
     load();
+    us_load();
     ui.at[0] = SONG0;
     ui.at[1] = MIX0;
     ui.snd = ui.snd_id = -1;
@@ -2880,6 +3192,99 @@ static void lights(void)
     plat_lights(b, keys, 1u << B_HOME | 1u << B_REC | 1u << B_PLAY | 1u << B_GLO | (ui.scr == SC_STEP ? 0u : 1u << B_SEQ | 1u << B_ARP) | (ui.sel >= SONG0 ? 1u << B_SEL | 1u << B_SAVE : 0u), dim, 2);
 }
 
+static void us_leave(void)               /* what plays may be the song that is about to change */
+{
+    keep();
+    if (ui.scr == SC_LINK)
+        link_close();
+    pr.on = 0;
+    demo_stop();
+    eng_stop();
+}
+static int us_put(uint32_t i, const usong_t *u)      /* a song into place i, or out of it (0); an old one stays if the flash fails */
+{
+    static usong_t was PLAT_POOL;
+    usong_t *at = us_at(i);
+    us_leave();
+    was = *at;
+    if (u)
+        *at = *u;
+    else
+        us_wipe(i);
+    if (plat_store_save(i < US_EACH ? OBJ_SONGS0 : OBJ_SONGS1, &us[i / US_EACH], sizeof us[0]) != 0) {
+        *at = was;
+        us_link(i);
+        go_book(ui.at[0]);
+        return US_NOSAVE;
+    }
+    us_link(i);
+    sv.more[USB0 + (int)i - SONG0] = sv.fav[USB0 + (int)i - SONG0] = 0;      /* (its stars were another song's) */
+    save();
+    ui.snd_id = -1;
+    go_book(u ? USB0 + (int)i : ui.at[0]);
+    say(u ? "A new song" : "Song taken out");
+    return US_DONE;
+}
+static void us_run(void)
+{
+    static usong_t u PLAT_POOL;
+    uint8_t b[24] = {0};
+    uint32_t n = us_rxn, i, k, at;
+    if (!n)
+        return;
+    k = n > 1u ? us_rx[1] : US_N;
+    switch (us_rx[0]) {
+    case 1:
+        b[0] = 1;
+        b[1] = US_N;
+        for (i = 0; i < US_N; i++)
+            b[2u + i / 7u] |= (uint8_t)(us_at(i)->used << i % 7u);
+        us_answer(1, b, 4);
+        break;
+    case 2:
+        b[0] = us_rx[1];                 /* (which place: a late answer is not taken for the next one's) */
+        for (i = 0; n > 1u && k < US_N && i < sizeof us_at(0)->name; i++)
+            b[1u + i] = (uint8_t)us_at(k)->name[i];
+        us_answer(2, b, 1u + sizeof us_at(0)->name);
+        break;
+    case 3:
+        us_len = n == 3u ? us_rx[1] + us_rx[2] * 128u : 0u;
+        us_have = 0;
+        b[0] = us_len < US_HEAD || us_len > US_WIRE ? US_BAD : US_DONE;
+        if (b[0])
+            us_len = 0;
+        us_answer(3, b, 1);
+        break;
+    case 4:                              /* in order; the same piece again (its answer was lost) is fine */
+        at = n > 3u ? us_rx[1] + us_rx[2] * 128u : US_WIRE;
+        b[0] = US_BAD;
+        if (at <= us_have && at + n - 3u <= us_len) {
+            for (i = 3; i < n; i++)
+                us_in[at + i - 3u] = us_rx[i];
+            if (at + n - 3u > us_have)
+                us_have = at + n - 3u;
+            b[0] = US_DONE;
+        }
+        us_answer(4, b, 1);
+        break;
+    case 5:
+        for (i = at = 0; i < us_have; i++)
+            at = (at * 3u + us_in[i]) & 0x3FFFu;
+        b[0] = US_BAD;
+        if (n == 4u && k < US_N && at == us_rx[2] + us_rx[3] * 128u && us_unpack(&u))
+            b[0] = (uint8_t)us_put(k, &u);
+        us_len = us_have = 0;
+        us_answer(5, b, 1);
+        break;
+    case 6:
+        b[0] = k < US_N && us_at(k)->used ? (uint8_t)us_put(k, 0) : US_BAD;
+        us_answer(6, b, 1);
+        break;
+    default: break;
+    }
+    us_rxn = 0;
+}
+
 void app_input_only(void) { input(1); }
 void app_frame(void)
 {
@@ -2888,6 +3293,7 @@ void app_frame(void)
         go_to = -1;
     }
     input(1);
+    us_run();
     link_run();
     if (ui.scr == SC_STEP)
         step_run();                      /* (it may end the lesson: ask again below) */
@@ -2965,6 +3371,21 @@ static uint32_t bot_keys(void)           /* what a learner would hold down now *
     }
     if (s->type == S_SEQ && s->b && pos_ms() < seq_start(r.n) * ms_per_step())
         return 0;
+    if (s->type == S_DUO) {              /* on a MIDI keyboard: down now, up at its next turn */
+        static int down[4], n;
+        int i, code = duo_left() ? left()->t[r.ln].note : 0;
+#define BOT_MIDI(st, note) (mq[mq_w % MQN] = (uint32_t)(st) << 8 | (uint32_t)(note) << 16 | 90u << 24, mq_w++)
+        for (; n; n--)
+            BOT_MIDI(0x80, down[n - 1]);
+        if (duo_right() && (s->b != 1u || pos_ms() >= seq_start(r.n) * ms_per_step()))
+            down[n++] = seq_note()->note + up() + (bot == 2 && (wrong ^= 1u));
+        for (i = 0; code && i < 3 && (s->b != 1u || pos_ms() >= left_start(r.ln) * ms_per_step()); i++)
+            if (!(r.lgot >> i & 1) && (!i || !ui.one))
+                down[n++] = left_note(code, i);
+        for (i = 0; i < n; i++)
+            BOT_MIDI(0x90, down[i]);
+        return 0;
+    }
     if (s->type == S_KEY)
         want = pc_keys(((const uint8_t *)s->p)[r.n]);
     else if (s->type == S_ECHO)
@@ -2973,6 +3394,8 @@ static uint32_t bot_keys(void)           /* what a learner would hold down now *
         want = r.answer ? 1u << 20 : 1u << 2;
     else if (s->type == S_FREE)
         want = 1u << 7;
+    else if (s->type == S_SEQ)           /* (it reads) */
+        want = r.n < ((const tune_t *)s->p)->n ? 1u << (seq_note()->note - KEY0) : 0;
     else if (s->type == S_JAM && s->b && (eng_pos() < 0 || eng_pos() >> 13 & 1))
         want = 0;
     else
@@ -2985,8 +3408,14 @@ static uint32_t bot_keys(void)           /* what a learner would hold down now *
 
 int app_expect(const char *what, int *got)
 {
+    if (!strcmp(what, "left")) { *got = r.ln; return 1; }
+    if (!strcmp(what, "steps")) { *got = r.l ? r.l->n : 0; return 1; }
+    if (!strcmp(what, "songs")) { int i; for (*got = 0, i = 0; i < (int)US_N; i++) *got += play_ok(USB0 + i); return 1; }
+    if (!strcmp(what, "last")) { *got = ui.sel < MIX0 && ui.sel >= SONG0 && book_line((int)ui.sel) == book_n() - 1; return 1; }
+    if (!strcmp(what, "staff")) { *got = (sv.bt & SV_STAFF) != 0; return 1; }
+    if (!strcmp(what, "light")) { *got = bits(targets()) + bits((uint32_t)(in_duo() ? duo_keys() : 0)) + bits((uint32_t)((in_duo() ? duo_keys() : 0) >> 32)); return 1; }
     if (!strcmp(what, "part")) { *got = pr.part; return 1; }
-    if (!strcmp(what, "speed")) { *got = ui.scr == SC_STEP && r.s->type == S_SEQ ? r.s->a : -1; return 1; }
+    if (!strcmp(what, "speed")) { *got = ui.scr == SC_STEP && (r.s->type == S_SEQ || r.s->type == S_DUO) ? r.s->a : -1; return 1; }
     if (!strcmp(what, "notes")) { *got = ui.scr == SC_STEP && r.s->type == S_SEQ ? ((const tune_t *)r.s->p)->n : -1; return 1; }
     if (!strncmp(what, "stars", 5))      /* starsN: lesson N's */
         *got = *star_of(atoi(what + 5) % NPLAY);
@@ -3068,6 +3497,25 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         for (i = 0; k == 2u && i < 6u; i++)
             ((uint8_t *)j)[4u + mk(sizeof sv - 4u)] = (uint8_t)mk(256);
         plat_store_save(OBJ_SAVE, j, LEN[mk(6)]);
+        for (i = 0; i < 2u; i++) {       /* the songs sent: noise, or good ones with a few bytes gone wrong */
+            static ustore_t b;
+            uint32_t q;
+            for (q = 0; q < sizeof b; q++)
+                ((uint8_t *)&b)[q] = (uint8_t)mk(k == 3u ? 256 : 1);
+            b.magic = US_MAGIC;
+            for (q = 0; k != 3u && q < US_EACH; q++) {
+                usong_t *u = &b.s[q];
+                uint32_t z;
+                u->used = 1, u->bpm = (uint8_t)(40u + mk(161)), u->bar = (uint8_t)(2u + mk(15)), u->drums = (uint8_t)mk(3), u->level = 1, u->n = (uint8_t)(4u + mk(247)), u->nleft = (uint8_t)mk(65), u->name[0] = 'A';
+                for (z = 0; z < US_NOTES; z++)
+                    u->t[z].note = mk(6) ? (uint8_t)(53u + mk(27)) : 0, u->t[z].len = (uint8_t)(1u + mk(mk(9) ? 6 : 64));
+                for (z = 0; z < US_LEFT; z++)
+                    u->left[z].note = (uint8_t)mk(25), u->left[z].len = (uint8_t)(1u + mk(mk(9) ? 8 : 64));
+                for (z = mk(3); z; z--)
+                    ((uint8_t *)u)[mk(sizeof *u)] = (uint8_t)mk(256);
+            }
+            plat_store_save(i ? OBJ_SONGS1 : OBJ_SONGS0, &b, mk(5) ? sizeof b : mk(sizeof b));
+        }
         mk_s = 0;
     } else if (!strcmp(cmd, "monkey")) { /* monkey SEED MS: random hands on everything, and lessons begun at random */
         int ms = atoi(b), was = bot;

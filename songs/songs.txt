@@ -5,6 +5,7 @@
 #   tempo  units a minute / 2 (a unit is the shortest note of the tune); at most 200
 #   beat   4: drums; 3: a tick on every second unit (waltzes and other threes)
 #   sound  the one it starts with: a name from SOUNDS in make.py (left out: Piano)
+# @ the left hand's chords, a bar between two |, two in a bar with a / (left out: worked out from the tune; see --chords)
 # Then the bars, between |: note, octave, and :units when it is longer than one. r is a rest. The first bar may be
 # short: the notes before the first beat. Every other bar is checked against the bar's length.
 
@@ -31,6 +32,7 @@ E4:2 E4:2 E4:4 | E4:2 E4:2 E4:4 | E4:2 G4:2 C4:3 D4 | E4:8 | F4:2 F4:2 F4:3 F4 |
 E4:2 E4:2 E4:4 | E4:2 E4:2 E4:4 | E4:2 G4:2 C4:3 D4 | E4:8 | F4:2 F4:2 F4:3 F4 | F4:2 E4:2 E4:2 E4 E4 | G4:2 G4:2 F4:2 D4:2 | C4:8
 
 = Happy Birthday | Patty and Mildred Hill, 1893 | 100 | 6 | 3 | Piano
+@ - | C | G | G | C | C | F | C | C
 G4 G4 | A4:2 G4:2 C5:2 | B4:4 G4 G4 | A4:2 G4:2 D5:2 | C5:4 G4 G4 | G5:2 E5:2 C5:2 | B4:2 A4:2 F5 F5 | E5:2 C5:2 D5:2 | C5:6
 
 = When the Saints | American gospel, 1800s | 130 | 8 | 4 | Brass
@@ -45,10 +47,12 @@ G4:3 A4 G4:2 | E4:6 | G4:3 A4 G4:2 | E4:6 | D5:4 D5:2 | B4:6 | C5:4 C5:2 | G4:6 
 D5:4 D5:2 | F5:3 D5 B4:2 | C5:6 | E5:6 | C5:2 G4:2 E4:2 | G4:3 F4 D4:2 | C4:6
 
 = Auld Lang Syne | Scottish tune, 1799 | 100 | 8 | 4 | Flute
+@ - | F | C | F | A# | F | C | A#/C | F | F | C | F | A# | F | C | A#/C | F
 C4:2 | F4:3 F4 F4:2 A4:2 | G4:3 F4 G4:2 A4:2 | F4:3 F4 A4:2 C5:2 | D5:6 D5:2 | C5:3 A4 A4:2 F4:2 | G4:3 F4 G4:2 A4:2 | F4:3 D4 D4:2 C4:2 | F4:6 D5:2 |
 C5:3 A4 A4:2 F4:2 | G4:3 F4 G4:2 D5:2 | C5:3 A4 A4:2 C5:2 | D5:6 D5:2 | C5:3 A4 A4:2 F4:2 | G4:3 F4 G4:2 A4:2 | F4:3 D4 D4:2 C4:2 | F4:8
 
 = Aura Lee | Poulton, 1861 | 96 | 8 | 4 | Guitar
+@ C | D | G | C | C | D | G | C
 G4:2 C5:2 B4:2 C5:2 | D5:2 A4:2 D5:4 | C5:2 B4:2 A4:2 B4:2 | C5:8 | G4:2 C5:2 B4:2 C5:2 | D5:2 A4:2 D5:4 | C5:2 B4:2 A4:2 B4:2 | C5:8
 
 = Brahms' Lullaby | Brahms, 1868 | 84 | 6 | 3 | Music box
@@ -56,6 +60,7 @@ E4 E4 | G4:4 E4 E4 | G4:4 E4 G4 | C5:2 B4:3 A4 | A4:2 G4:2 D4 E4 | F4:4 D4 E4 | 
 C5:4 A4 F4 | G4:4 E4 C4 | F4:2 E4:2 D4:2 | C4:6
 
 = Canon | Pachelbel, about 1690 | 80 | 8 | 4 | Strings
+@ C/G | Am/Em | F/C | F/G | C/G | Am/Em | F/C | F/G | C/G | Am/Em | F/C | F/G | C/G | Am/Em | F/C | F/G | C
 E5:4 D5:4 | C5:4 B4:4 | A4:4 G4:4 | A4:4 B4:4 | C5:4 B4:4 | A4:4 G4:4 | F4:4 E4:4 | F4:4 D4:4 | C4:2 E4:2 G4:2 F4:2 | E4:2 C4:2 E4:2 D4:2 | C4:2 A3:2 C4:2 G4:2 | F4:2 A4:2 G4:2 F4:2 |
 E4:2 C4:2 D4:2 B4:2 | C5:2 E5:2 G5:2 G4:2 | A4:2 F4:2 G4:2 E4:2 | C4:2 C5:2 C5:3 B4 | C5:8
 
@@ -67,6 +72,7 @@ E4:3 G4 G4:4 | E4:3 D4 C4:4 | D4:2 E4:2 D4:3 C4 | C4:8
 G4:2 E4:2 D4:2 C4:2 D4:2 E4:2 | G4:2 E4:2 D4:2 C4:2 D4 E4 D4 E4 | G4:2 E4:2 G4:2 A4:2 E4:2 A4:2 | G4:2 E4:2 D4:2 C4:6
 
 = Minuet in G | Petzold, about 1725 | 120 | 6 | 3 | Harpsichord
+@ G | G | C | G | Am | G | D | D | G | G | C | G | Am | G | D | G
 D5:2 G4 A4 B4 C5 | D5:2 G4:2 G4:2 | E5:2 C5 D5 E5 F#5 | G5:2 G4:2 G4:2 | C5:2 D5 C5 B4 A4 | B4:2 C5 B4 A4 G4 | F#4:2 G4 A4 B4 G4 | A4:6 |
 D5:2 G4 A4 B4 C5 | D5:2 G4:2 G4:2 | E5:2 C5 D5 E5 F#5 | G5:2 G4:2 G4:2 | C5:2 D5 C5 B4 A4 | B4:2 C5 B4 A4 G4 | A4:2 B4 A4 G4 F#4 | G4:6
 
@@ -74,15 +80,18 @@ D5:2 G4 A4 B4 C5 | D5:2 G4:2 G4:2 | E5:2 C5 D5 E5 F#5 | G5:2 G4:2 G4:2 | C5:2 D5
 C5:2 | E5:2 E5:2 E5:2 D5 C5 G5:6 G5 F5 | E5:2 E5:2 E5:2 D5 C5 G5:6 G5 F5 | E5:2 F5 G5 F5:2 E5:2 D5:2 B4:2 G4:2 C5:2 | E5:2 E5:2 E5:2 D5 C5 G5:6 G5 F5 | E5:2 E5:2 E5:2 D5 C5 G5:6 G5 F5 | E5:2 F5 G5 F5:2 E5:2 D5:4 C5:4
 
 = Night Music | Mozart, 1787 | 126 | 8 | 4 | Strings
+@ G | G | D | D | G | D | G | D | G
 G4:2 r D4 G4:2 r D4 | G4 D4 G4 B4 D5:2 r:2 | C5:2 r A4 C5:2 r A4 | C5 A4 F#4 A4 D4:2 r:2 | G4 r G4:3 B4 A4 G4 | G4 F#4 F#4:3 A4 C5 F#4 | A4 G4 G4:3 B4 A4 G4 | G4 F#4 F#4:3 A4 C5 F#4 | G4:8
 
 = Can-Can | Offenbach, 1858 | 140 | 8 | 4 | Brass
+@ C/G | C | G | C | C/G | C | G | G/C
 C4:4 D4 F4 E4 D4 | G4:2 G4:2 G4 A4 E4 F4 | D4:2 D4:2 D4 F4 E4 D4 | C4 C5 B4 A4 G4 F4 E4 D4 | C4:4 D4 F4 E4 D4 | G4:2 G4:2 G4 A4 E4 F4 | D4:2 D4:2 D4 F4 E4 D4 | C4 G4 D4 E4 C4:4
 
 = William Tell | Rossini, 1829 | 200 | 8 | 4 | Brass
 G4 G4 | G4:2 G4 G4 G4:2 G4 G4 | C5:2 D5:2 E5:2 G4 G4 | G4:2 G4 G4 C5:2 E5:2 | D5:2 B4:2 G4:2 G4 G4 | G4:2 G4 G4 G4:2 G4 G4 | C5:2 D5:2 E5:2 C5 E5 | G5:5 F5 E5 D5 | C5:2 E5:2 C5:4
 
 = Swan Lake | Tchaikovsky, 1876 | 84 | 8 | 4 | Clarinet
+@ Am | Am | Am/F | Dm/E | Am | Am | Am/F | Am
 E5:4 A4 B4 C5 D5 | E5:3 C5 E5:3 C5 | E5:3 A4 C5 A4 F4 C5 | A4:5 D5 C5 B4 | E5:4 A4 B4 C5 D5 | E5:3 C5 E5:3 C5 | E5:3 A4 C5 A4 F4 C5 | A4:8
 
 = Greensleeves | English tune, 1580 | 180 | 12 | 3 | Guitar
@@ -90,6 +99,7 @@ A4:2 | C5:4 D5:2 E5:3 F5 E5:2 | D5:4 B4:2 G4:3 A4 B4:2 | C5:4 A4:2 A4:3 G#4 A4:2
 G5:6 G5:3 F#5 E5:2 | D5:4 B4:2 G4:3 A4 B4:2 | C5:4 A4:2 A4:3 G#4 A4:2 | B4:4 G#4:2 E4:6 | G5:6 G5:3 F#5 E5:2 | D5:4 B4:2 G4:3 A4 B4:2 | C5:3 B4 A4:2 G#4:3 F#4 G#4:2 | A4:12
 
 = Scarborough Fair | English folk song, 1600s | 120 | 6 | 3 | Guitar
+@ Dm | Dm | C | Dm | F | Dm | G | Dm | Dm | Dm | F | Dm | C | Dm | C | C | Dm
 D4:4 D4:2 | A4:2 A4:2 A4:2 | E4:3 F4 E4:2 | D4:6 | r:2 A4:2 C5:2 | D5:4 C5:2 | A4:2 B4:2 G4:2 | A4:6 | r:4 D5:2 | D5:4 D5:2 | C5:4 A4:2 | A4:2 G4:2 F4:2 | E4:2 C4:4 | D4:4 A4:2 | G4:4 F4:2 | E4:2 D4:2 C4:2 | D4:6
 
 = Sakura | Japanese folk song, 1800s | 84 | 8 | 4 | Pluck
@@ -106,6 +116,7 @@ r E4 A4 B4 C5 A4:3 | r E4 A4 B4 C5 A4:3 | r E4 A4 B4 C5:2 B4 A4 | C5:2 B4 A4 E5:
 C5:2 B4 C5 A4:2 | C5:2 B4 C5 A4:2 | C5:2 B4 C5 A4:2 | C5:2 B4 C5 A4:2 | E5:2 D5 E5 C5:2 | E5:2 D5 E5 C5:2 | E5:2 D5 E5 C5:2 | E5:2 D5 E5 C5:2 | C5:2 B4 C5 A4:2 | C5:2 B4 C5 A4:2 | C5:2 B4 C5 A4:2 | A4:6
 
 = Mountain King | Grieg, 1875 | 130 | 8 | 4 | Clarinet
+@ Am | B/A# | Am | C | Am | B/A# | Am | C | Em | F#/F | Em | G
 A3 B3 C4 D4 E4 C4 E4:2 | D#4 B3 D#4:2 D4 A#3 D4:2 | A3 B3 C4 D4 E4 C4 E4 A4 | G4 E4 C4 E4 G4:4 | A3 B3 C4 D4 E4 C4 E4:2 | D#4 B3 D#4:2 D4 A#3 D4:2 | A3 B3 C4 D4 E4 C4 E4 A4 | G4 E4 C4 E4 G4:4 |
 E4 F#4 G4 A4 B4 G4 B4:2 | A#4 F#4 A#4:2 A4 F4 A4:2 | E4 F#4 G4 A4 B4 G4 B4 E5 | D5 B4 G4 B4 D5:4
 
@@ -114,5 +125,6 @@ D4 D#4 | E4 C5:2 E4 C5:2 E4 C5:6 C5 D5 D#5 | E5 C5 D5 E5:2 B4 D5:2 C5:6 D4 D#4 |
 E5 C5 D5 E5:2 B4 D5:2 C5:6 C5 D5 | E5 C5 D5 E5:2 C5 D5 C5 E5 C5 D5 E5:2 C5 D5 C5 | E5 C5 D5 E5:2 B4 D5:2 C5:8
 
 = Fur Elise | Beethoven, 1810 | 140 | 6 | 3 | Piano
+@ - | Am | Am | E | Am | Am | Am | E | Am | C | G | Am | E | Am | Am | E | Am | Am | Am | E | Am
 E5 D#5 | E5 D#5 E5 B4 D5 C5 | A4:2 r C4 E4 A4 | B4:2 r E4 G#4 B4 | C5:2 r E4 E5 D#5 | E5 D#5 E5 B4 D5 C5 | A4:2 r C4 E4 A4 | B4:2 r E4 C5 B4 | A4:2 r B4 C5 D5 | E5:3 G4 F5 E5 | D5:3 F4 E5 D5 | C5:3 E4 D5 C5 | B4:2 r E4 E5 D#5 |
 E5 D#5 E5 B4 D5 C5 | A4:2 r C4 E4 A4 | B4:2 r E4 G#4 B4 | C5:2 r E4 E5 D#5 | E5 D#5 E5 B4 D5 C5 | A4:2 r C4 E4 A4 | B4:2 r E4 C5 B4 | A4:6

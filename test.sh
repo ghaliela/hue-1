@@ -7,6 +7,7 @@ rm -f $B/hue1_host
 .venv/bin/python tools/build.py ../hue1 --host > ../hue1/build/host.log 2>&1
 grep -E 'hue1/[a-z]*\.[ch]:.*(warning|error)' ../hue1/build/host.log
 [ -x $B/hue1_host ] || { echo "the simulator did not build"; exit 1; }
+if command -v node > /dev/null; then node ../tools/songs_test.mjs || exit 1; fi     # (it also writes tests/usong.txt)
 pids=""
 for t in ../hue1/tests/*.txt; do
     n=$(basename "$t" .txt)

@@ -2,6 +2,13 @@
 
 Each version is a tag and a [release](https://github.com/ghaliela/hue-1/releases) with its own firmware file. Old ones stay available.
 
+## 0.5.0 (test version, not released)
+
+- **Your own songs over USB.** On [the page](https://ghaliela.github.io/hue-1/#own), pick a MIDI file: it finds the tune, works out chords for the left hand, and sends both. Up to eight songs, each up to 250 notes. No new firmware to build. The file never leaves your computer.
+- **Real notes.** KNOB4 in a song swaps the falling notes for a staff. The notes keep their colours. The key's light waits until you are stuck or press a wrong one, so you really read.
+- **Both hands**, on a MIDI keyboard: every song gets three more parts. The left hand alone, both hands waiting for you, then both slowly in time. KNOB3 swaps whole chords for one note.
+- Songs sent over USB are kept in a part of the flash HUE-1 did not use before (0xD8000 to 0xDBFFF). Nothing is written there until you send one.
+
 ## 0.4.0 (test version, not released: Bluetooth has not been tried on a real FM-1 with HUE-1)
 
 - **A Connect screen**: press GLO twice. The USB keyboard switch moved there from the help screen.

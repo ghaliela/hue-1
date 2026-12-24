@@ -64,7 +64,7 @@ The rest is there when you want it:
 | PRESETS | change the sound: 16 of them, from piano to brass |
 | SEL | back to the song's own sound |
 | SAVE | make the sound you hear the song's own |
-| KNOB1 to KNOB4 | whatever the screen labels them. In a song: KNOB1 the speed, KNOB2 one part to repeat. Practice like this is not scored |
+| KNOB1 to KNOB4 | whatever the screen labels them. In a song: KNOB1 the speed, KNOB2 one part to repeat (practice like this is not scored), KNOB4 falling notes or real ones on a staff |
 | GLO | the list of controls. Any button with no job on a screen shows it too. GLO again: the Connect screen |
 
 SEQ and ARP are shortcuts to Songs and Mixes. The battery is at the top of the three lists and of the GLO screen: one to three
@@ -79,6 +79,9 @@ the right note counts in any octave.
 - **USB keyboard:** press GLO twice, then PLAY on *USB keyboard*. The FM-1's USB port gives no power, so the keyboard needs a
   powered USB hub or adapter. While this is on, the FM-1 doesn't talk to a computer. Switching it off and on again undoes it.
 
+Play one key on it and every song gets three more parts, for **both hands**: the left hand's chords alone, both hands
+waiting for you, then both slowly in time. KNOB3 makes the left hand one note instead of a chord. The chords are worked out from the tune.
+
 ## Bluetooth
 
 Not tried on a real FM-1 yet. It is off until you turn it on: press GLO twice, SELECT *Bluetooth*, PLAY.
@@ -91,7 +94,10 @@ Not tried on a real FM-1 yet. It is off until you turn it on: press GLO twice, S
 
 ## Add your own songs
 
-The built-in tunes are all in the public domain. For any other song, use a MIDI file you have:
+The built-in tunes are all in the public domain. For any other song, use a MIDI file you have. With 0.5.0 or newer, plug the FM-1
+in and open **[the page](https://ghaliela.github.io/hue-1/#own)** in Chrome or Edge: pick the file, hear it, send it. Eight songs fit.
+
+Or build them into your own firmware file:
 
 ```bash
 python3 songs/make.py --add song.mid "Song title" "Who, when"

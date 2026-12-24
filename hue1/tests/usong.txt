@@ -1,0 +1,254 @@
+# Songs sent from the web page, by the page's own code: made by tools/songs_test.mjs, do not edit.
+wait 1500
+expect songs 0
+sysex f0 7d 48 55 01 f7
+wait 40
+expect_sysex f0 7d 48 55 41 01 08 00 00 f7
+sysex_out
+# a song arrives: the list shows it, it plays through like the others, and it is there after a restart
+sysex f0 7d 48 55 03 73 00 f7
+wait 40
+expect_sysex f0 7d 48 55 43 00 f7
+sysex_out
+sysex f0 7d 48 55 04 00 00 78 00 08 01 01 01 0e 00 07 54 77 69 6e 6b 6c 65 20 65 20 74 65 73 74 00 00 00 00 00 00 00 00 6d 65 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3c 02 3c 02 43 02 43 02 45 02 45 02 43 04 41 02 41 02 40 02 40 02 3e 02 3e 02 3c 04 01 08 06 04 01 04 06 04 01 04 08 04 01 04 f7
+wait 40
+expect_sysex f0 7d 48 55 44 00 f7
+sysex_out
+sysex f0 7d 48 55 05 00 5c 5d f7
+wait 40
+expect_sysex f0 7d 48 55 45 00 f7
+sysex_out
+expect songs 1
+expect screen 3
+expect lesson 88
+sysex f0 7d 48 55 01 f7
+wait 40
+expect_sysex f0 7d 48 55 41 01 08 01 00 f7
+sysex_out
+sysex f0 7d 48 55 02 00 f7
+wait 40
+expect_sysex f0 7d 48 55 42 00 54 77 69 6e 6b 6c 65 20 65 20 74 65 73 74 00 00 00 00 00 00 00 00 f7
+sysex_out
+finish 88
+expect stars88 3
+reboot
+wait 1500
+expect songs 1
+expect stars88 3
+# the longest song there can be, in the last place; the first is untouched
+sysex f0 7d 48 55 03 3d 05 f7
+wait 40
+expect_sysex f0 7d 48 55 43 00 f7
+sysex_out
+sysex f0 7d 48 55 04 00 00 78 00 08 01 01 01 7a 01 40 41 42 43 44 45 46 47 48 49 4a 4b 4c 4d 4e 4f 50 51 52 53 54 55 00 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 00 35 01 36 01 37 01 38 01 39 01 3a 01 3b 01 3c 01 3d 01 3e 01 3f 01 40 01 41 01 42 01 43 01 44 01 45 01 46 01 47 01 48 01 49 01 4a 01 4b 01 4c f7
+wait 40
+expect_sysex f0 7d 48 55 44 00 f7
+sysex_out
+sysex f0 7d 48 55 04 78 00 01 4d 01 4e 01 4f 01 35 01 36 01 37 01 38 01 39 01 3a 01 3b 01 3c 01 3d 01 3e 01 3f 01 40 01 41 01 42 01 43 01 44 01 45 01 46 01 47 01 48 01 49 01 4a 01 4b 01 4c 01 4d 01 4e 01 4f 01 35 01 36 01 37 01 38 01 39 01 3a 01 3b 01 3c 01 3d 01 3e 01 3f 01 40 01 41 01 42 01 43 01 44 01 45 01 46 01 47 01 48 01 49 01 4a 01 4b 01 4c 01 4d 01 4e 01 4f 01 35 01 36 01 37 f7
+wait 40
+expect_sysex f0 7d 48 55 44 00 f7
+sysex_out
+sysex f0 7d 48 55 04 70 01 01 38 01 39 01 3a 01 3b 01 3c 01 3d 01 3e 01 3f 01 40 01 41 01 42 01 43 01 44 01 45 01 46 01 47 01 48 01 49 01 4a 01 4b 01 4c 01 4d 01 4e 01 4f 01 35 01 36 01 37 01 38 01 39 01 3a 01 3b 01 3c 01 3d 01 3e 01 3f 01 40 01 41 01 42 01 43 01 44 01 45 01 46 01 47 01 48 01 49 01 4a 01 4b 01 4c 01 4d 01 4e 01 4f 01 35 01 36 01 37 01 38 01 39 01 3a 01 3b 01 3c 01 3d f7
+wait 40
+expect_sysex f0 7d 48 55 44 00 f7
+sysex_out
+sysex f0 7d 48 55 04 68 02 01 3e 01 3f 01 40 01 41 01 42 01 43 01 44 01 45 01 46 01 47 01 48 01 49 01 4a 01 4b 01 4c 01 4d 01 4e 01 4f 01 35 01 36 01 37 01 38 01 39 01 3a 01 3b 01 3c 01 3d 01 3e 01 3f 01 40 01 41 01 42 01 43 01 44 01 45 01 46 01 47 01 48 01 49 01 4a 01 4b 01 4c 01 4d 01 4e 01 4f 01 35 01 36 01 37 01 38 01 39 01 3a 01 3b 01 3c 01 3d 01 3e 01 3f 01 40 01 41 01 42 01 43 f7
+wait 40
+expect_sysex f0 7d 48 55 44 00 f7
+sysex_out
+sysex f0 7d 48 55 04 60 03 01 44 01 45 01 46 01 47 01 48 01 49 01 4a 01 4b 01 4c 01 4d 01 4e 01 4f 01 35 01 36 01 37 01 38 01 39 01 3a 01 3b 01 3c 01 3d 01 3e 01 3f 01 40 01 41 01 42 01 43 01 44 01 45 01 46 01 47 01 48 01 49 01 4a 01 4b 01 4c 01 4d 01 4e 01 4f 01 35 01 36 01 37 01 38 01 39 01 3a 01 3b 01 01 04 02 04 03 04 04 04 05 04 06 04 07 04 08 04 09 04 0a 04 0b 04 0c 04 0d 04 0e f7
+wait 40
+expect_sysex f0 7d 48 55 44 00 f7
+sysex_out
+sysex f0 7d 48 55 04 58 04 04 0f 04 10 04 11 04 12 04 13 04 14 04 15 04 16 04 17 04 18 04 01 04 02 04 03 04 04 04 05 04 06 04 07 04 08 04 09 04 0a 04 0b 04 0c 04 0d 04 0e 04 0f 04 10 04 11 04 12 04 13 04 14 04 15 04 16 04 17 04 18 04 01 04 02 04 03 04 04 04 05 04 06 04 07 04 08 04 09 04 0a 04 0b 04 0c 04 0d 04 0e 04 0f 04 10 04 f7
+wait 40
+expect_sysex f0 7d 48 55 44 00 f7
+sysex_out
+sysex f0 7d 48 55 05 07 59 11 f7
+wait 40
+expect_sysex f0 7d 48 55 45 00 f7
+sysex_out
+expect songs 2
+expect lesson 95
+sysex f0 7d 48 55 01 f7
+wait 40
+expect_sysex f0 7d 48 55 41 01 08 01 01 f7
+sysex_out
+goto 95
+wait 100
+tap PLAY
+wait 100
+expect notes 250
+turn K2 40
+wait 60
+expect part 16
+# another song in a place that is being played: no harm, and its stars start again
+goto 88
+wait 60
+tap PLAY
+wait 300
+sysex f0 7d 48 55 03 73 00 f7
+wait 40
+expect_sysex f0 7d 48 55 43 00 f7
+sysex_out
+sysex f0 7d 48 55 04 00 00 78 00 08 01 01 01 0e 00 07 53 65 63 6f 6e 64 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 6d 65 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3c 02 3c 02 43 02 43 02 45 02 45 02 43 04 41 02 41 02 40 02 40 02 3e 02 3e 02 3c 04 01 08 06 04 01 04 06 04 01 04 08 04 01 04 f7
+wait 40
+expect_sysex f0 7d 48 55 44 00 f7
+sysex_out
+sysex f0 7d 48 55 05 00 43 5e f7
+wait 40
+expect_sysex f0 7d 48 55 45 00 f7
+sysex_out
+expect screen 3
+expect songs 2
+expect stars88 0
+sysex f0 7d 48 55 02 00 f7
+wait 40
+expect_sysex f0 7d 48 55 42 00 53 65 63 6f 6e 64 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 f7
+sysex_out
+# damaged on the way, a note the FM-1 does not have, a place that is not there: refused, and nothing changes
+sysex f0 7d 48 55 03 73 00 f7
+wait 40
+expect_sysex f0 7d 48 55 43 00 f7
+sysex_out
+sysex f0 7d 48 55 04 00 00 78 00 08 01 01 01 0e 00 07 54 77 69 6e 6a 6c 65 20 65 20 74 65 73 74 00 00 00 00 00 00 00 00 6d 65 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3c 02 3c 02 43 02 43 02 45 02 45 02 43 04 41 02 41 02 40 02 40 02 3e 02 3e 02 3c 04 01 08 06 04 01 04 06 04 01 04 08 04 01 04 f7
+wait 40
+expect_sysex f0 7d 48 55 44 00 f7
+sysex_out
+sysex f0 7d 48 55 05 00 5c 5d f7
+wait 40
+expect_sysex f0 7d 48 55 45 01 f7
+sysex_out
+sysex f0 7d 48 55 03 73 00 f7
+wait 40
+expect_sysex f0 7d 48 55 43 00 f7
+sysex_out
+sysex f0 7d 48 55 04 00 00 78 00 08 01 01 01 0e 00 07 54 77 69 6e 6b 6c 65 20 65 20 74 65 73 74 00 00 00 00 00 00 00 00 6d 65 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3c 02 3c 02 63 02 43 02 45 02 45 02 43 04 41 02 41 02 40 02 40 02 3e 02 3e 02 3c 04 01 08 06 04 01 04 06 04 01 04 08 04 01 04 f7
+wait 40
+expect_sysex f0 7d 48 55 44 00 f7
+sysex_out
+sysex f0 7d 48 55 05 00 3c 7a f7
+wait 40
+expect_sysex f0 7d 48 55 45 01 f7
+sysex_out
+sysex f0 7d 48 55 05 09 00 00 f7
+wait 40
+expect_sysex f0 7d 48 55 45 01 f7
+sysex_out
+sysex f0 7d 48 55 06 64 f7
+wait 40
+expect_sysex f0 7d 48 55 46 01 f7
+sysex_out
+sysex f0 7d 48 55 06 03 f7
+wait 40
+expect_sysex f0 7d 48 55 46 01 f7
+sysex_out
+sysex f0 7d 48 55 03 00 00 f7
+wait 40
+expect_sysex f0 7d 48 55 43 01 f7
+sysex_out
+sysex f0 7d 48 55 03 7f 7f f7
+wait 40
+expect_sysex f0 7d 48 55 43 01 f7
+sysex_out
+sysex f0 7d 48 55 04 00 00 01 f7
+wait 40
+expect_sysex f0 7d 48 55 44 01 f7
+sysex_out
+sysex f0 7d 48 55 02 00 f7
+wait 40
+expect_sysex f0 7d 48 55 42 00 53 65 63 6f 6e 64 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 f7
+sysex_out
+# the flash refuses: the old song stays
+flash_fail 1
+sysex f0 7d 48 55 03 73 00 f7
+wait 40
+expect_sysex f0 7d 48 55 43 00 f7
+sysex_out
+sysex f0 7d 48 55 04 00 00 78 00 08 01 01 01 0e 00 07 54 77 69 6e 6b 6c 65 20 65 20 74 65 73 74 00 00 00 00 00 00 00 00 6d 65 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3c 02 3c 02 43 02 43 02 45 02 45 02 43 04 41 02 41 02 40 02 40 02 3e 02 3e 02 3c 04 01 08 06 04 01 04 06 04 01 04 08 04 01 04 f7
+wait 40
+expect_sysex f0 7d 48 55 44 00 f7
+sysex_out
+sysex f0 7d 48 55 05 00 5c 5d f7
+wait 40
+expect_sysex f0 7d 48 55 45 02 f7
+sysex_out
+flash_fail 0
+sysex f0 7d 48 55 02 00 f7
+wait 40
+expect_sysex f0 7d 48 55 42 00 53 65 63 6f 6e 64 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 f7
+sysex_out
+# taken out while its stars are on the screen, or it is open in the list
+goto 88
+wait 60
+sysex f0 7d 48 55 06 00 f7
+wait 40
+expect_sysex f0 7d 48 55 46 00 f7
+sysex_out
+expect songs 1
+expect screen 3
+expect lesson 32
+reboot
+wait 1500
+expect songs 1
+sysex f0 7d 48 55 06 07 f7
+wait 40
+expect_sysex f0 7d 48 55 46 00 f7
+sysex_out
+expect songs 0
+tap SEQ
+wait 100
+turn SELECT 80
+wait 100
+expect screen 3
+expect last 1
+# the last of the list, then the next: back to the first
+sysex f0 7d 48 55 03 73 00 f7
+wait 40
+expect_sysex f0 7d 48 55 43 00 f7
+sysex_out
+sysex f0 7d 48 55 04 00 00 78 00 08 01 01 01 0e 00 07 54 77 69 6e 6b 6c 65 20 65 20 74 65 73 74 00 00 00 00 00 00 00 00 6d 65 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3c 02 3c 02 43 02 43 02 45 02 45 02 43 04 41 02 41 02 40 02 40 02 3e 02 3e 02 3c 04 01 08 06 04 01 04 06 04 01 04 08 04 01 04 f7
+wait 40
+expect_sysex f0 7d 48 55 44 00 f7
+sysex_out
+sysex f0 7d 48 55 05 02 5c 5d f7
+wait 40
+expect_sysex f0 7d 48 55 45 00 f7
+sysex_out
+tap SEQ
+wait 60
+turn SELECT 80
+wait 60
+expect lesson 90
+expect last 1
+finish 90
+tap PLAY
+wait 200
+expect lesson 32
+expect screen 3
+# a left hand of rests only: its parts end by themselves
+sysex f0 7d 48 55 03 73 00 f7
+wait 40
+expect_sysex f0 7d 48 55 43 00 f7
+sysex_out
+sysex f0 7d 48 55 04 00 00 78 00 08 01 01 01 0e 00 07 54 77 69 6e 6b 6c 65 20 65 20 74 65 73 74 00 00 00 00 00 00 00 00 6d 65 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 3c 02 3c 02 43 02 43 02 45 02 45 02 43 04 41 02 41 02 40 02 40 02 3e 02 3e 02 3c 04 00 08 00 04 00 04 00 04 00 04 00 04 00 04 f7
+wait 40
+expect_sysex f0 7d 48 55 44 00 f7
+sysex_out
+sysex f0 7d 48 55 05 03 34 42 f7
+wait 40
+expect_sysex f0 7d 48 55 45 00 f7
+sysex_out
+goto 91
+wait 60
+midi TRS 90 48 64
+wait 40
+midi TRS 80 48 00
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+wait 60
+expect step 4
+wait 2000
+expect step 5

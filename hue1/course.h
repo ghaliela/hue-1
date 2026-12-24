@@ -13,6 +13,7 @@ enum {
     S_GRID,                              /* b 1: p int8_t[16], copy that bass. p uint16_t[4]: copy that beat; p 0: make one, at least a hits */
     S_KEY,                               /* p uint8_t[a] pitch classes, any octave; b 1: no light until a mistake */
     S_SEQ,                               /* p tune_t; b 0 it waits for you, 1 in time, at a % of its speed (0: 100) */
+    S_DUO,                               /* p tune_t, the song's left hand under it; b 0 it waits, 1 in time (a %), 2 the left alone */
     S_CHORD,                             /* p uint8_t[a] chords (CH code); b 1: over the beat, one a bar */
     S_JAM,                               /* a bars over the band; b 1: play two bars, rest two */
     S_ECHO,                              /* a phrases to copy by ear and eye */

@@ -1,0 +1,176 @@
+# Both hands and real notes in a song (36: the fifth, its tune reaches under middle C or not: both kinds are below).
+wait 1500
+# without a MIDI keyboard a song has its four parts
+goto 36
+wait 100
+expect steps 4
+tap PLAY
+wait 100
+expect light 1
+# KNOB4: a staff. The light waits until it is needed: six seconds, or a wrong key
+turn K4 1
+wait 60
+expect staff 1
+expect light 0
+expect done 0
+wait 6100
+expect light 1
+key 0 down
+wait 60
+expect light 1
+key 0 up
+# it is kept over a restart, and Bluetooth off leaves it
+wait 2600
+reboot
+wait 1500
+expect staff 1
+goto 36
+wait 60
+bot 1
+tap PLAY
+until 36 3
+bot 0
+wait 2500
+expect stars36 3
+turn K4 1
+wait 60
+expect staff 1
+goto 36
+wait 60
+turn K4 1
+wait 60
+expect staff 0
+# a MIDI keyboard: the song grows three parts for both hands, also when it is first played in the middle of one
+goto 40
+wait 100
+expect steps 4
+midi TRS 90 48 64
+wait 40
+midi TRS 80 48 00
+wait 40
+expect steps 7
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+wait 60
+expect step 4
+expect left 0
+expect light 3
+# the left hand alone: a wrong note and one above middle C change nothing
+midi TRS 90 2A 64
+wait 40
+midi TRS 80 2A 00
+midi TRS 90 48 64
+wait 40
+midi TRS 80 48 00
+expect left 0
+bot 1
+until 40 4
+until 40 5
+until 40 6
+bot 0
+wait 1500
+expect screen 2
+# whole songs, all seven parts, right: three stars; every other note wrong: finished all the same
+goto 88
+goto 45
+wait 60
+midi TRS 90 48 64
+wait 40
+midi TRS 80 48 00
+finish 45
+expect stars45 3
+goto 47
+wait 60
+midi TRS 90 48 64
+wait 40
+midi TRS 80 48 00
+bot 2
+finish 47
+bot 0
+expect screen 2
+# KNOB3: the left hand plays one note a chord
+goto 48
+wait 60
+midi TRS 90 48 64
+wait 40
+midi TRS 80 48 00
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+wait 60
+expect light 3
+turn K3 -1
+wait 60
+expect light 1
+turn K3 1
+wait 60
+expect light 3
+# KNOB1: the speed, in the last part only; KNOB2 has no parts here
+turn K1 1
+turn K2 1
+wait 60
+expect part 0
+expect speed 0
+tap OCT+
+tap OCT+
+wait 60
+expect speed 60
+turn K1 2
+wait 60
+expect speed 70
+# the FM-1's own keys: the map of a piano goes, the part stays and nothing breaks
+key 3 down
+wait 60
+key 3 up
+key 20 down
+wait 60
+key 20 up
+tap REC
+wait 60
+expect step 6
+tap GLO
+wait 60
+tap GLO
+wait 60
+tap HOME
+wait 60
+expect step 6
+# a stray note from a computer adds the left hand: the tune's stars are kept all the same, by HOME, by OCT+ or by going on
+goto 41
+wait 60
+bot 1
+tap PLAY
+until 41 3
+bot 0
+midi TRS 90 48 64
+wait 40
+midi TRS 80 48 00
+expect steps 7
+bot 1
+until 41 4
+bot 0
+tap HOME
+wait 60
+expect stars41 3
+reboot
+wait 1500
+expect stars41 3
+# the last step only practised (another speed), then OCT+ or HOME as it ends: no stars for it
+goto 42
+wait 60
+bot 1
+tap PLAY
+until 42 2
+wait 2000
+expect step 3
+turn K1 -1
+wait 60
+expect speed 95
+until 42 3
+bot 0
+tap OCT+
+wait 60
+expect stars42 0
